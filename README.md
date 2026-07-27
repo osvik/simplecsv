@@ -5,8 +5,20 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 **Some notes:**
 
 * all **read** methods return the value in the csv and a second true/false value that is true if the value exists
-* all **write** methods that change the csv return the changed csv and a true/false value if the operation was sucessful
+* all **write** methods that change the csv return the changed csv and a true/false value if the operation was successful
 * all cells are **strings**
+
+## Installation
+
+```bash
+go get github.com/osvik/simplecsv
+```
+
+Then import it in your code:
+
+```go
+import "github.com/osvik/simplecsv"
+```
 
 ## Examples
 
@@ -26,7 +38,7 @@ x, fileRead = simplecsv.ReadCsvFile("my1file.csv")
 
 #### Create
 
-Create empty file and define cssv headers:
+Create empty file and define csv headers:
 
 ```go
 var u simplecsv.SimpleCsv
@@ -99,11 +111,11 @@ row, rowExists := x.GetRowAsMap(1)
 
 #### Add
 
-Add a **slice** to a row. The slice must have the same size as the CSV number of columns. If not wasSucessful is false.
+Add a **slice** to a row. The slice must have the same size as the CSV number of columns. If not wasSuccessful is false.
 
 ```go
-var wasSucessful bool
-x, wasSucessful = x.AddRow([]string{"24", "M", "2986732"})
+var wasSuccessful bool
+x, wasSuccessful = x.AddRow([]string{"24", "M", "2986732"})
 ```
 
 Add row from **map**: (If the map keys don't exist as columns, the value will be discarded. If a key does not exist, it will create empty cells.)
@@ -166,8 +178,8 @@ x, wasDeleted = x.DeleteRow(1)
 To add a column at the end of the CSV:
 
 ```go
-var wasSucessful bool
-x, wasSucessful = x.AddEmptyColumn("NewColumn")
+var wasSuccessful bool
+x, wasSuccessful = x.AddEmptyColumn("NewColumn")
 ```
 
 #### Remove
@@ -270,7 +282,7 @@ Please note that `MatchInField`, unlike `MatchInColumn` never includes the heade
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results. 
 
-Indexes are slices of row numbers (integrers between 0 or 1 and the length of the csv -1).
+Indexes are slices of row numbers (integers between 0 or 1 and the length of the csv -1).
 
 #### OR 2 indexes
 
@@ -295,7 +307,7 @@ Note: The `AndIndex` function can be used in 2 or more operands.
 
 #### NOT an index
 
-The code bellow returns the negative of the index `g`, between row 1 and row 4. If `g` is an index with the values `{1, 2}` the negative of `g` is `{3, 4}`. Because 3 and 4 are the integrers between 1 and 4 that are not in `g`.
+The code below returns the negative of the index `g`, between row 1 and row 4. If `g` is an index with the values `{1, 2}` the negative of `g` is `{3, 4}`. Because 3 and 4 are the integers between 1 and 4 that are not in `g`.
 
 ```go 
 var g []int
@@ -331,4 +343,4 @@ x, _ = x.OnlyThisFields(fieldsList)
 
 ## To do
 
-* Function to sort an index, incorporate that function to all methods that return and index.
+* Function to sort an index, incorporate that function to all methods that return an index.
