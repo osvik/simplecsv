@@ -60,7 +60,7 @@ Rename header: (old header, new header)
 
     x, headerExists := x.RenameHeader("ID", "IDnumber")
 
-`headerExists` is false if the old header does not exist.    
+`headerExists` is false if the old header does not exist.
 
 * ROWS *
 
@@ -117,6 +117,6 @@ Delete second row: (If the row number is invalid, `wasDeleted` is false)
 
 
 .
-    
+
 */
 package simplecsv
