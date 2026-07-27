@@ -7,7 +7,7 @@ Some notes:
 
 - all read methods return the value in the csv and a second true/false value that is true if the value exists
 
-- all write methods that change the csv return the changed csv and a true/false value if the operation was sucessful
+- all write methods that change the csv return the changed csv and a true/false value if the operation was successful
 
 - all cells are strings
 
@@ -24,7 +24,7 @@ Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an e
 
 CREATE
 
-Create empty file and define cssv headers:
+Create empty file and define csv headers:
 
     var u simplecsv.SimpleCsv
     u = simplecsv.CreateEmpyCsv([]string{"Age", "Gender", "ID"})
@@ -44,7 +44,6 @@ GET
 Get all headers:
 
     headers := x.GetHeaders()
-
 
 Get header at position one (second position as it starts from 0):
 
@@ -80,9 +79,9 @@ Get second row as a map:
 
 ADD
 
-Add a slice to a row. The slice must have the same size as the CSV number of columns. If not wasSucessful is false.
+Add a slice to a row. The slice must have the same size as the CSV number of columns. If not wasSuccessful is false.
 
-    x, wasSucessful = x.AddRow([]string{"24", "M", "2986732"})
+    x, wasSuccessful = x.AddRow([]string{"24", "M", "2986732"})
 
 Add row from map: (If the map keys don't exist as columns, the value will be discarded. If a key does not exist, it will create empty cells.)
 
@@ -106,6 +105,16 @@ Set second row from map: If the map keys don't exist as columns, the value will 
     mymap2["ID"] = "6463246"
     x, wasAdded = x.SetRowFromMap(1, mymap2)
 
+UPDATE
+
+Unlike `SetRowFromMap`, `UpdateRowCellsFromMap` does not erase the cells value just because the column names are not keys in the map. It updates the cells that have the column name in the map and maintains the value of all the others.
+
+To update the age in row 1:
+
+    mymap3 := make(map[string]string)
+    mymap3["Age"] = "63"
+    x, wasUpdated = x.UpdateRowCellsFromMap(1, mymap3)
+
 DELETE
 
 Delete second row: (If the row number is invalid, `wasDeleted` is false)
@@ -114,9 +123,133 @@ Delete second row: (If the row number is invalid, `wasDeleted` is false)
 
 * CELLS *
 
+GET
 
+Get value of the cell in the second column, second row:
 
-.
+    cellValue, cellExists := x.GetCell(1, 1)
+
+Get the value of the cell in the column "Age", second row:
+
+    cellValue, cellExists := x.GetCellByField("Age", 1)
+
+SET
+
+Change the value of the cell in the first column (0) and the second row (1) to "27":
+
+    x, wasChanged = x.SetCell(0, 1, "27")
+
+The same, using the column name instead of the column position:
+
+    x, wasChanged = x.SetCellByField("Age", 1, "27")
+
+* COLUMNS *
+
+ADD
+
+Add a column at the end of the CSV:
+
+    x, wasSuccessful = x.AddEmptyColumn("NewColumn")
+
+REMOVE
+
+Remove the column at position 1 (second column, because it's zero based):
+
+    x, wasRemoved = x.RemoveColumn(1)
+
+Remove a column by name:
+
+    x, wasRemoved = x.RemoveColumnByName("Gender")
+
+* FIND *
+
+FIND IN COLUMN
+
+Find the word "27" in the first column (column 0):
+
+    rowsWithWord, validColumn := x.FindInColumn(0, "27")
+
+It returns a slice of row numbers (int) where you can find the word in the column position. Please note that in simplecsv all cells are strings.
+
+If it doesn't find the value, it returns an empty slice.
+
+In `FindInColumn` and in `FindInField` case does not matter. Foo = foo = FOO.
+
+FIND IN FIELD
+
+The same as `FindInColumn` but using a column/field name instead of position. Please note that `FindInField`, unlike `FindInColumn` never includes the header in the search result.
+
+    rowsWithWord, validFieldName := x.FindInField("Age", "27")
+
+If the field name does not exist, the second value returned (`validFieldName`) is false.
+
+MATCH IN COLUMN
+
+Find where results match a regular expression in the third column (column 2):
+
+    rowsWithWord, areParamsOk := x.MatchInColumn(2, "p([a-z]+)ch$")
+
+Use ^ and $ in the regular expression to match exact results.
+
+MATCH IN FIELD
+
+Same as with MatchInColumn, but with a field (column name). Find where results match a regular expression in the column "ID":
+
+    rowsWithWord, areParamsOk := x.MatchInField("ID", "p([a-z]+)ch$")
+
+Please note that `MatchInField`, unlike `MatchInColumn` never includes the header in the search result.
+
+* BOOLEAN FUNCTIONS *
+
+Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results.
+
+Indexes are slices of row numbers (integers between 0 or 1 and the length of the csv -1).
+
+OR
+
+The `OrIndex` function can be used in 2 or more operands:
+
+    var w []int
+    w = simplecsv.OrIndex(a, b)
+    w = simplecsv.OrIndex(a, b, c, d, e)
+
+AND
+
+The `AndIndex` function can be used in 2 or more operands:
+
+    var p []int
+    p = simplecsv.AndIndex(a, b)
+    p = simplecsv.AndIndex(a, b, c, d, e)
+
+NOT
+
+The code below returns the negative of the index `g`, between row 1 and row 4. If `g` is an index with the values `{1, 2}` the negative of `g` is `{3, 4}`. Because 3 and 4 are the integers between 1 and 4 that are not in `g`.
+
+    var g []int
+    min := 1
+    max := 4
+    p = simplecsv.NotIndex(g, min, max)
+
+Note: For csvs with headers the min value is usually 1 and for csvs without headers the min value is usually 0.
+
+* ONLY *
+
+Only are 2 functions to simplify and sort a csv.
+
+ONLY THIS ROWS
+
+It removes rows that are not in the index and reorders a CSV by the index order. If header is true, it starts by the csv header.
+
+    newIndex := []int{1, 3}
+    header := true
+    x, _ = x.OnlyThisRows(newIndex, header)
+
+ONLY THIS FIELDS
+
+Removes fields that are not in the list of fields, reorders the CSV by the list of fields and adds fields that do not exist as blank fields.
+
+    fieldsList := []string{"Age", "ID"}
+    x, _ = x.OnlyThisFields(fieldsList)
 
 */
 package simplecsv
