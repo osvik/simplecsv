@@ -35,6 +35,22 @@ Write the SimpleCsv object to my2file.csv. If there's an error, `wasWritten` is 
 
     wasWritten := u.WriteCsvFile("my2file.csv")
 
+ERRORS
+
+`ReadCsvFileE` and `WriteCsvFileE` work like `ReadCsvFile` and `WriteCsvFile` but return an error with the reason of the failure:
+
+    x, err = simplecsv.ReadCsvFileE("my1file.csv")
+    err := u.WriteCsvFileE("my2file.csv")
+
+DELIMITERS, READERS AND WRITERS
+
+Simplecsv uses `,` as the default field separator, but it can read and write files with other separators, like `;` or tabs, and it can read from any io.Reader and write to any io.Writer:
+
+    x, err = simplecsv.ReadCsvFileComma("semicolonfile.csv", ';')
+    x, err = simplecsv.ReadCsv(os.Stdin, '\t')
+    err = x.WriteCsvFileComma("semicolonfile.csv", ';')
+    err = x.WriteTo(os.Stdout, ',')
+
 * HEADERS *
 
 The cells of the first row are considered headers.
@@ -198,6 +214,41 @@ Same as with MatchInColumn, but with a field (column name). Find where results m
     rowsWithWord, areParamsOk := x.MatchInField("ID", "p([a-z]+)ch$")
 
 Please note that `MatchInField`, unlike `MatchInColumn` never includes the header in the search result.
+
+CASE SENSITIVE FIND
+
+`FindInColumn` and `FindInField` ignore case. Use `FindInColumnCaseSensitive` and `FindInFieldCaseSensitive` when case matters:
+
+    rowsWithWord, validFieldName = x.FindInFieldCaseSensitive("Name", "Ana")
+
+* SORT *
+
+SORT BY FIELD
+
+Sorts the csv by a column name and returns a new sorted csv. The header row stays at the top and the original csv is not modified. Numbers are sorted numerically, other values as strings. The sort is stable.
+
+    sortedCsv, fieldExists := x.SortByField("Age", true)
+
+SORT BY COLUMN
+
+The same as `SortByField` but using a column position. It sorts all the rows, including the first one:
+
+    sortedCsv, validColumn := x.SortByColumn(0, true)
+
+SORT AN INDEX
+
+`SortIndex` returns a sorted copy of an index:
+
+    sortedIndex := simplecsv.SortIndex([]int{5, 1, 3})
+
+* FILTER ROWS *
+
+`FilterRows` returns a new csv with the rows where the predicate function returns true. If `header` is true, the first row is kept as the header:
+
+    adults := x.FilterRows(func(row []string) bool {
+        age, _ := strconv.Atoi(row[1])
+        return age >= 18
+    }, true)
 
 * BOOLEAN FUNCTIONS *
 

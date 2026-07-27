@@ -53,6 +53,41 @@ Write the SimpleCsv object to my2file.csv. If there's an error, `wasWritten` is 
 wasWritten := u.WriteCsvFile("my2file.csv")
 ```
 
+#### Errors
+
+`ReadCsvFileE` and `WriteCsvFileE` work like `ReadCsvFile` and `WriteCsvFile` but return an `error` with the reason of the failure:
+
+```go
+x, err := simplecsv.ReadCsvFileE("my1file.csv")
+if err != nil {
+	log.Fatal(err)
+}
+```
+
+```go
+err := u.WriteCsvFileE("my2file.csv")
+```
+
+#### Delimiters, readers and writers
+
+Simplecsv uses `,` as the default field separator, but it can read and write files with other separators, like `;` or tabs, and it can read from any `io.Reader` (for example `os.Stdin`) and write to any `io.Writer` (for example `os.Stdout`):
+
+```go
+x, err := simplecsv.ReadCsvFileComma("semicolonfile.csv", ';')
+```
+
+```go
+x, err := simplecsv.ReadCsv(os.Stdin, '\t')
+```
+
+```go
+err := x.WriteCsvFileComma("semicolonfile.csv", ';')
+```
+
+```go
+err := x.WriteTo(os.Stdout, ',')
+```
+
 ### Headers
 
 The cells of the first row are considered headers.
@@ -278,6 +313,51 @@ Use ^ and $ in the regular expression to match exact results.
 
 Please note that `MatchInField`, unlike `MatchInColumn` never includes the header in the search result.
 
+#### Case sensitive find
+
+`FindInColumn` and `FindInField` ignore case. Use `FindInColumnCaseSensitive` and `FindInFieldCaseSensitive` when case matters:
+
+```go 
+rowsWithWord, validFieldName := x.FindInFieldCaseSensitive("Name", "Ana")
+```
+
+### Sort
+
+#### Sort by field
+
+Sorts the csv by a column name and returns a new sorted csv. The header row stays at the top and the original csv is not modified. Numbers are sorted numerically ("7" comes before "30"), other values as strings. The sort is stable.
+
+```go 
+sortedCsv, fieldExists := x.SortByField("Age", true) // true: ascending, false: descending
+```
+
+#### Sort by column
+
+The same as `SortByField` but using a column position. It sorts all the rows, including the first one:
+
+```go 
+sortedCsv, validColumn := x.SortByColumn(0, true)
+```
+
+#### Sort an index
+
+`SortIndex` returns a sorted copy of an index:
+
+```go 
+sortedIndex := simplecsv.SortIndex([]int{5, 1, 3})
+```
+
+### Filter rows
+
+`FilterRows` returns a new csv with the rows where the predicate function returns true. If `header` is true, the first row is kept as the header:
+
+```go 
+adults := x.FilterRows(func(row []string) bool {
+	age, _ := strconv.Atoi(row[1])
+	return age >= 18
+}, true)
+```
+
 ### Boolean functions
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results. 
@@ -343,4 +423,4 @@ x, _ = x.OnlyThisFields(fieldsList)
 
 ## To do
 
-* Function to sort an index, incorporate that function to all methods that return an index.
+* Function to join/merge two csvs by a common field.

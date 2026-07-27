@@ -16,13 +16,18 @@ func (s SimpleCsv) GetRow(rowNumber int) ([]string, bool) {
 
 // GetRowAsMap returns the row as a map
 // If the row does not exist, returns second value as false
+// If the row is shorter than the headers, missing cells are empty strings
 func (s SimpleCsv) GetRowAsMap(rowNumber int) (map[string]string, bool) {
 	RowAsMap := make(map[string]string)
 	if rowNumber >= 0 && rowNumber < len(s) {
 		headers := s.GetHeaders()
 
 		for k, v := range headers {
-			RowAsMap[v] = s[rowNumber][k]
+			if k < len(s[rowNumber]) {
+				RowAsMap[v] = s[rowNumber][k]
+			} else {
+				RowAsMap[v] = ""
+			}
 		}
 		return RowAsMap, true
 	}
@@ -31,10 +36,13 @@ func (s SimpleCsv) GetRowAsMap(rowNumber int) (map[string]string, bool) {
 }
 
 // AddRow ads a row at the end of the csv
+// The row is copied, changes to the original slice don't affect the csv
 func (s SimpleCsv) AddRow(rowValue []string) (SimpleCsv, bool) {
 	var added bool
-	if len(rowValue) == len(s[0]) {
-		s = append(s, rowValue)
+	if len(s) > 0 && len(rowValue) == len(s[0]) {
+		newRow := make([]string, len(rowValue))
+		copy(newRow, rowValue)
+		s = append(s, newRow)
 		added = true
 	} else {
 		added = false
@@ -58,11 +66,14 @@ func (s SimpleCsv) AddRowFromMap(rowValue map[string]string) (SimpleCsv, bool) {
 }
 
 // SetRow updates a row in the csv
+// The row is copied, changes to the original slice don't affect the csv
 func (s SimpleCsv) SetRow(rowNumber int, rowValue []string) (SimpleCsv, bool) {
-	if len(rowValue) != len(s[0]) || rowNumber >= len(s) || rowNumber < 0 {
+	if len(s) == 0 || len(rowValue) != len(s[0]) || rowNumber >= len(s) || rowNumber < 0 {
 		return s, false
 	}
-	s[rowNumber] = rowValue
+	newRow := make([]string, len(rowValue))
+	copy(newRow, rowValue)
+	s[rowNumber] = newRow
 	return s, true
 }
 
@@ -81,16 +92,17 @@ func (s SimpleCsv) SetRowFromMap(rowNumber int, rowValue map[string]string) (Sim
 	return s, modified
 }
 
-// UpdateRowCellsFromMap replaces a row by the maps value
-// Ignores keys with unexistiging headers
-// Fills the old value where the key does not exist
+// UpdateRowCellsFromMap updates the cells whose column name is a key in the map
+// and maintains the value of all the others.
+// Ignores keys with unexistiging headers.
+// A key with an empty string value sets the cell to an empty string.
 func (s SimpleCsv) UpdateRowCellsFromMap(rowNumber int, rowValue map[string]string) (SimpleCsv, bool) {
 	headers := s.GetHeaders()
 	var newRow []string
 	var modified bool
 	for _, v := range headers {
-		value, _ := rowValue[v]
-		if value != "" {
+		value, keyExists := rowValue[v]
+		if keyExists {
 			newRow = append(newRow, value)
 		} else {
 			oldValue, _ := s.GetCellByField(v, rowNumber)
@@ -109,4 +121,21 @@ func (s SimpleCsv) DeleteRow(rowNumber int) (SimpleCsv, bool) {
 		return s, true
 	}
 	return s, false
+}
+
+// FilterRows returns a new csv with the rows where predicate returns true.
+// If header is true, the first row is kept as the header and is not filtered.
+func (s SimpleCsv) FilterRows(predicate func(row []string) bool, header bool) SimpleCsv {
+	newCsv := SimpleCsv{}
+	start := 0
+	if header && len(s) > 0 {
+		newCsv = append(newCsv, s[0])
+		start = 1
+	}
+	for i := start; i < len(s); i++ {
+		if predicate(s[i]) {
+			newCsv = append(newCsv, s[i])
+		}
+	}
+	return newCsv
 }
