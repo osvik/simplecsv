@@ -385,7 +385,7 @@ joined, fieldExistsInBoth := people.LeftJoinByField(ages, "ID")
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results. 
 
-Indexes are slices of row numbers (integers between 0 or 1 and the length of the csv -1).
+Indexes are slices of row numbers (integers between 0 or 1 and the length of the csv -1). The indexes returned by `OrIndex`, `AndIndex` and `NotIndex` are sorted in ascending order.
 
 #### OR 2 indexes
 

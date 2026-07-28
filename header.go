@@ -31,6 +31,22 @@ func (s SimpleCsv) GetHeaderPosition(columnName string) int {
 	return -1
 }
 
+// headerIndex returns a map from header name to position, to avoid a linear
+// scan per lookup. If a header name is duplicated, the first position wins,
+// matching GetHeaderPosition
+func (s SimpleCsv) headerIndex() map[string]int {
+	index := make(map[string]int)
+	if len(s) == 0 {
+		return index
+	}
+	for k, v := range s[0] {
+		if _, exists := index[v]; !exists {
+			index[v] = k
+		}
+	}
+	return index
+}
+
 // RenameHeader renames the header and returns a new csv
 // Returns the second value as false if it did't found the oldHeader
 // The original csv is not modified

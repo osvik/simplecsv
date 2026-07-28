@@ -30,19 +30,21 @@ func (s SimpleCsv) OnlyThisRows(rowsIndex []int, header bool) (SimpleCsv, bool) 
 // OnlyThisFields returns a simplecsv with the fields
 func (s SimpleCsv) OnlyThisFields(fields []string) (SimpleCsv, bool) {
 
-	var row []string
-	var fieldToAdd string
-	lenghS := len(s)
+	positions := s.headerIndex()
 
 	newCsv := CreateEmpyCsv(fields)
 
-	for i := 1; i < lenghS; i++ {
-		for _, n := range fields {
-			fieldToAdd, _ = s.GetCellByField(n, i)
-			row = append(row, fieldToAdd)
+	for i := 1; i < len(s); i++ {
+		row := make([]string, 0, len(fields))
+		for _, field := range fields {
+			column, fieldExists := positions[field]
+			if fieldExists && column < len(s[i]) {
+				row = append(row, s[i][column])
+			} else {
+				row = append(row, "")
+			}
 		}
 		newCsv, _ = newCsv.AddRow(row)
-		row = []string{}
 
 	}
 

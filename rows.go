@@ -110,17 +110,20 @@ func (s SimpleCsv) SetRowFromMap(rowNumber int, rowValue map[string]string) (Sim
 // A key with an empty string value sets the cell to an empty string.
 func (s SimpleCsv) UpdateRowCellsFromMap(rowNumber int, rowValue map[string]string) (SimpleCsv, bool) {
 	headers := s.GetHeaders()
+	positions := s.headerIndex()
 	var newRow []string
 	var modified bool
 	for _, v := range headers {
 		value, keyExists := rowValue[v]
 		if keyExists {
 			newRow = append(newRow, value)
-		} else {
-			oldValue, _ := s.GetCellByField(v, rowNumber)
-			newRow = append(newRow, oldValue)
+			continue
 		}
-
+		oldValue := ""
+		if column := positions[v]; rowNumber >= 0 && rowNumber < len(s) && column < len(s[rowNumber]) {
+			oldValue = s[rowNumber][column]
+		}
+		newRow = append(newRow, oldValue)
 	}
 	s, modified = s.SetRow(rowNumber, newRow)
 	return s, modified

@@ -1,5 +1,7 @@
 package simplecsv
 
+import "sort"
+
 // countIndexesInSlices counts how many times an integrer shows up in one or more slices
 func countIndexesInSlices(indexes [][]int) map[int]int {
 	valuesMap := map[int]int{}
@@ -17,7 +19,8 @@ func countIndexesInSlices(indexes [][]int) map[int]int {
 	return valuesMap
 }
 
-// showsMoreThanTimes returns an array of ints they show more than the min time
+// showsMoreThanTimes returns, sorted in ascending order, the ints that show
+// at least min times
 func showsMoreThanTimes(valuesMap map[int]int, min int) []int {
 	result := []int{}
 	for k, v := range valuesMap {
@@ -25,20 +28,12 @@ func showsMoreThanTimes(valuesMap map[int]int, min int) []int {
 			result = append(result, k)
 		}
 	}
+	sort.Ints(result)
 	return result
 }
 
-// contains checks if a number exits in a slice
-func contains(s []int, e int) bool {
-	for _, a := range s {
-		if a == e {
-			return true
-		}
-	}
-	return false
-}
-
 // OrIndex operates an OR operator in the indexes
+// The result is sorted in ascending order
 func OrIndex(indexes ...[]int) []int {
 	minTimes := 1
 	base := [][]int{}
@@ -51,6 +46,7 @@ func OrIndex(indexes ...[]int) []int {
 }
 
 // AndIndex operates an AND operator in the indexes
+// The result is sorted in ascending order
 func AndIndex(indexes ...[]int) []int {
 	minTimes := len(indexes)
 	base := [][]int{}

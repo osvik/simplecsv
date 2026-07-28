@@ -5,25 +5,6 @@ import (
 	"testing"
 )
 
-// compareUnorderedSlices compares if 2 slices contain the same elements in any order
-func compareUnorderedSlices(x, y interface{}) bool {
-	nx := x.([]int)
-	ny := y.([]int)
-
-	for _, v := range nx {
-		if !contains(ny, v) {
-			return false
-		}
-	}
-
-	for _, k := range ny {
-		if !contains(nx, k) {
-			return false
-		}
-	}
-	return true
-}
-
 func Test_countIndexesInSlices(t *testing.T) {
 	type args struct {
 		indexes [][]int
@@ -77,7 +58,7 @@ func Test_showsMoreThanTimes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := showsMoreThanTimes(tt.args.valuesMap, tt.args.min); !compareUnorderedSlices(got, tt.want) {
+			if got := showsMoreThanTimes(tt.args.valuesMap, tt.args.min); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("showsMoreThanTimes() = %v, want %v", got, tt.want)
 			}
 		})
@@ -94,7 +75,7 @@ func TestOrIndex(t *testing.T) {
 		want []int
 	}{
 		{name: "OrIndex1",
-			want: []int{2, 4, 6, 1, 3, 5},
+			want: []int{1, 2, 3, 4, 5, 6},
 			args: args{
 				indexes: [][]int{
 					{2, 4, 6},
@@ -105,10 +86,21 @@ func TestOrIndex(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := OrIndex(tt.args.indexes...); !compareUnorderedSlices(got, tt.want) {
+			if got := OrIndex(tt.args.indexes...); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("OrIndex() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestOrIndexDeterministic(t *testing.T) {
+	a := []int{9, 5, 1, 3}
+	b := []int{2, 9, 7, 1}
+	want := []int{1, 2, 3, 5, 7, 9}
+	for i := 0; i < 100; i++ {
+		if got := OrIndex(a, b); !reflect.DeepEqual(got, want) {
+			t.Fatalf("OrIndex() = %v, want %v on every call", got, want)
+		}
 	}
 }
 
@@ -131,45 +123,21 @@ func TestAndIndex(t *testing.T) {
 				},
 			},
 		},
+		{name: "AndIndex2",
+			want: []int{3, 6},
+			args: args{
+				indexes: [][]int{
+					{6, 1, 3},
+					{3, 6, 5},
+					{6, 3},
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := AndIndex(tt.args.indexes...); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("AndIndex() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_contains(t *testing.T) {
-	type args struct {
-		s []int
-		e int
-	}
-	tests := []struct {
-		name string
-		args args
-		want bool
-	}{
-		{name: "Contains1",
-			want: true,
-			args: args{
-				s: []int{1, 2, 3, 4},
-				e: 4,
-			},
-		},
-		{name: "Contains2",
-			want: false,
-			args: args{
-				s: []int{1, 2, 3, 4},
-				e: 9,
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := contains(tt.args.s, tt.args.e); got != tt.want {
-				t.Errorf("contains() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -195,7 +163,7 @@ func TestNotIndex(t *testing.T) {
 			},
 		},
 		{name: "NotInIndex2",
-			want: []int{2, 4, 6, 0},
+			want: []int{0, 2, 4, 6},
 			args: args{
 				index: []int{1, 3, 5, 7},
 				min:   0,
@@ -213,7 +181,7 @@ func TestNotIndex(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := NotIndex(tt.args.index, tt.args.min, tt.args.max); !compareUnorderedSlices(got, tt.want) {
+			if got := NotIndex(tt.args.index, tt.args.min, tt.args.max); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NotIndex() = %v, want %v", got, tt.want)
 			}
 		})
