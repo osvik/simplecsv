@@ -7,6 +7,7 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 * all **read** methods return the value in the csv and a second true/false value that is true if the value exists
 * all **write** methods that change the csv return the changed csv and a true/false value if the operation was successful
 * all cells are **strings**
+* methods that return a csv **never modify the original csv** and share no data with it: the returned csv is an independent copy. Get methods like `GetRow` and `GetHeaders` return copies
 
 ## Installation
 

@@ -20,11 +20,14 @@ func (s SimpleCsv) GetCellByField(columnName string, row int) (string, bool) {
 	return "", false
 }
 
-// SetCell changes the value of a cell
+// SetCell changes the value of a cell and returns a new csv
+// The original csv is not modified
 func (s SimpleCsv) SetCell(column int, row int, value string) (SimpleCsv, bool) {
 	if row >= 0 && row < len(s) && column >= 0 && column < len(s[row]) {
-		s[row][column] = value
-		return s, true
+		newCsv := copyRows(s)
+		newCsv[row] = copyRow(s[row])
+		newCsv[row][column] = value
+		return newCsv, true
 	}
 	return s, false
 }

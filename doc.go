@@ -11,6 +11,8 @@ Some notes:
 
 - all cells are strings
 
+- methods that return a SimpleCsv never modify the original csv and share no data with it: the returned csv is an independent copy, and get methods like GetRow and GetHeaders return copies
+
 - Simplecsv works with comma separated csv files.
 
 * CSV FILE *

@@ -1,39 +1,43 @@
 package simplecsv
 
-// AddEmptyColumn ads an empty column at the end of the csv
+// AddEmptyColumn ads an empty column at the end of the csv and returns a
+// new csv. The original csv is not modified
 func (s SimpleCsv) AddEmptyColumn(columnName string) (SimpleCsv, bool) {
-	var added bool
-
 	if len(s) == 0 {
 		return s, false
 	}
 
-	s[0] = append(s[0], columnName)
-
-	for i := 1; i < len(s); i++ {
-		s[i] = append(s[i], "")
+	newCsv := make(SimpleCsv, len(s))
+	for i, row := range s {
+		newRow := make([]string, len(row)+1)
+		copy(newRow, row)
+		if i == 0 {
+			newRow[len(row)] = columnName
+		}
+		newCsv[i] = newRow
 	}
-	added = true
-	return s, added
+	return newCsv, true
 }
 
-// RemoveColumn removes the column in position X
+// RemoveColumn removes the column in position X and returns a new csv.
+// The original csv is not modified
 func (s SimpleCsv) RemoveColumn(columnPosition int) (SimpleCsv, bool) {
-	var removed bool
-
-	if len(s) > 0 && columnPosition >= 0 && columnPosition < len(s[0]) {
-		s[0] = append(s[0][:columnPosition], s[0][columnPosition+1:]...)
-		for i := 1; i < len(s); i++ {
-			if columnPosition < len(s[i]) {
-				s[i] = append(s[i][:columnPosition], s[i][columnPosition+1:]...)
-			}
-		}
-		removed = true
-	} else {
-		removed = false
+	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
+		return s, false
 	}
 
-	return s, removed
+	newCsv := make(SimpleCsv, len(s))
+	for i, row := range s {
+		if columnPosition < len(row) {
+			newRow := make([]string, 0, len(row)-1)
+			newRow = append(newRow, row[:columnPosition]...)
+			newRow = append(newRow, row[columnPosition+1:]...)
+			newCsv[i] = newRow
+		} else {
+			newCsv[i] = copyRow(row)
+		}
+	}
+	return newCsv, true
 }
 
 // RemoveColumnByName removes column by name

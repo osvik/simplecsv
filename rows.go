@@ -5,11 +5,25 @@ func (s SimpleCsv) GetNumberRows() int {
 	return len(s)
 }
 
-// GetRow returns the row rowNumber
+// copyRow returns a copy of a row
+func copyRow(row []string) []string {
+	newRow := make([]string, len(row))
+	copy(newRow, row)
+	return newRow
+}
+
+// copyRows returns a new csv with the same rows as s
+func copyRows(s SimpleCsv) SimpleCsv {
+	newCsv := make(SimpleCsv, len(s))
+	copy(newCsv, s)
+	return newCsv
+}
+
+// GetRow returns a copy of the row rowNumber
 // If rowNumber does not exist, it returns an empty slice and false
 func (s SimpleCsv) GetRow(rowNumber int) ([]string, bool) {
 	if rowNumber >= 0 && rowNumber < len(s) {
-		return s[rowNumber], true
+		return copyRow(s[rowNumber]), true
 	}
 	return []string{}, false
 }
@@ -35,19 +49,17 @@ func (s SimpleCsv) GetRowAsMap(rowNumber int) (map[string]string, bool) {
 	return RowAsMap, false
 }
 
-// AddRow ads a row at the end of the csv
+// AddRow ads a row at the end of the csv and returns a new csv
 // The row is copied, changes to the original slice don't affect the csv
+// The original csv is not modified
 func (s SimpleCsv) AddRow(rowValue []string) (SimpleCsv, bool) {
-	var added bool
-	if len(s) > 0 && len(rowValue) == len(s[0]) {
-		newRow := make([]string, len(rowValue))
-		copy(newRow, rowValue)
-		s = append(s, newRow)
-		added = true
-	} else {
-		added = false
+	if len(s) == 0 || len(rowValue) != len(s[0]) {
+		return s, false
 	}
-	return s, added
+	newCsv := make(SimpleCsv, len(s)+1)
+	copy(newCsv, s)
+	newCsv[len(s)] = copyRow(rowValue)
+	return newCsv, true
 }
 
 // AddRowFromMap adds map values to a row.
@@ -65,16 +77,16 @@ func (s SimpleCsv) AddRowFromMap(rowValue map[string]string) (SimpleCsv, bool) {
 	return s, added
 }
 
-// SetRow updates a row in the csv
+// SetRow updates a row in the csv and returns a new csv
 // The row is copied, changes to the original slice don't affect the csv
+// The original csv is not modified
 func (s SimpleCsv) SetRow(rowNumber int, rowValue []string) (SimpleCsv, bool) {
 	if len(s) == 0 || len(rowValue) != len(s[0]) || rowNumber >= len(s) || rowNumber < 0 {
 		return s, false
 	}
-	newRow := make([]string, len(rowValue))
-	copy(newRow, rowValue)
-	s[rowNumber] = newRow
-	return s, true
+	newCsv := copyRows(s)
+	newCsv[rowNumber] = copyRow(rowValue)
+	return newCsv, true
 }
 
 // SetRowFromMap replaces a row by the maps value
@@ -114,27 +126,31 @@ func (s SimpleCsv) UpdateRowCellsFromMap(rowNumber int, rowValue map[string]stri
 	return s, modified
 }
 
-// DeleteRow deletes the row
+// DeleteRow deletes the row and returns a new csv
+// The original csv is not modified
 func (s SimpleCsv) DeleteRow(rowNumber int) (SimpleCsv, bool) {
 	if rowNumber >= 0 && rowNumber < len(s) {
-		s = append(s[:rowNumber], s[rowNumber+1:]...)
-		return s, true
+		newCsv := make(SimpleCsv, 0, len(s)-1)
+		newCsv = append(newCsv, s[:rowNumber]...)
+		newCsv = append(newCsv, s[rowNumber+1:]...)
+		return newCsv, true
 	}
 	return s, false
 }
 
-// FilterRows returns a new csv with the rows where predicate returns true.
-// If header is true, the first row is kept as the header and is not filtered.
+// FilterRows returns a new csv with copies of the rows where predicate
+// returns true. If header is true, the first row is kept as the header and is
+// not filtered. The original csv is not modified.
 func (s SimpleCsv) FilterRows(predicate func(row []string) bool, header bool) SimpleCsv {
 	newCsv := SimpleCsv{}
 	start := 0
 	if header && len(s) > 0 {
-		newCsv = append(newCsv, s[0])
+		newCsv = append(newCsv, copyRow(s[0]))
 		start = 1
 	}
 	for i := start; i < len(s); i++ {
 		if predicate(s[i]) {
-			newCsv = append(newCsv, s[i])
+			newCsv = append(newCsv, copyRow(s[i]))
 		}
 	}
 	return newCsv

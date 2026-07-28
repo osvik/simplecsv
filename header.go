@@ -1,12 +1,12 @@
 package simplecsv
 
-// GetHeaders returns the headers as a slice
+// GetHeaders returns a copy of the headers as a slice
 // If the csv is empty it returns an empty slice
 func (s SimpleCsv) GetHeaders() []string {
 	if len(s) == 0 {
 		return []string{}
 	}
-	return s[0]
+	return copyRow(s[0])
 }
 
 // GetHeader returns the header name in a position
@@ -31,13 +31,16 @@ func (s SimpleCsv) GetHeaderPosition(columnName string) int {
 	return -1
 }
 
-// RenameHeader renames the header
+// RenameHeader renames the header and returns a new csv
 // Returns the second value as false if it did't found the oldHeader
+// The original csv is not modified
 func (s SimpleCsv) RenameHeader(oldHeader string, newHeader string) (SimpleCsv, bool) {
 	headerPosition := s.GetHeaderPosition(oldHeader)
 	if headerPosition >= 0 && headerPosition < len(s[0]) {
-		s[0][headerPosition] = newHeader
-		return s, true
+		newCsv := copyRows(s)
+		newCsv[0] = copyRow(s[0])
+		newCsv[0][headerPosition] = newHeader
+		return newCsv, true
 	}
 	return s, false
 
