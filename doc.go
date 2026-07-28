@@ -250,6 +250,24 @@ SORT AN INDEX
         return age >= 18
     }, true)
 
+* JOIN *
+
+INNER JOIN
+
+`JoinByField` joins two csvs by a common field and returns a new csv with the rows where the field has the same value in both csvs. The result has all the columns of the first csv, followed by the columns of the second csv except the join column. If a join value shows up more than once, all combinations of rows are in the result. Values are compared exactly: case matters. The source csvs are not modified.
+
+    people, _ := simplecsv.ReadCsvFile("people.csv") // columns: ID, Name
+    ages, _ := simplecsv.ReadCsvFile("ages.csv")     // columns: ID, Age
+    joined, fieldExistsInBoth := people.JoinByField(ages, "ID")
+
+`fieldExistsInBoth` is false if the field does not exist in one of the csvs.
+
+LEFT JOIN
+
+`LeftJoinByField` is like `JoinByField`, but the rows of the first csv without a match in the second one are also in the result, with empty cells in the columns of the second csv:
+
+    joined, fieldExistsInBoth := people.LeftJoinByField(ages, "ID")
+
 * BOOLEAN FUNCTIONS *
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results.

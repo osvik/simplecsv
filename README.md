@@ -358,6 +358,28 @@ adults := x.FilterRows(func(row []string) bool {
 }, true)
 ```
 
+### Join
+
+#### Inner join
+
+`JoinByField` joins two csvs by a common field and returns a new csv with the rows where the field has the same value in both csvs. The result has all the columns of the first csv, followed by the columns of the second csv except the join column. If a join value shows up more than once, all combinations of rows are in the result. Values are compared exactly: case matters. The source csvs are not modified.
+
+```go
+people, _ := simplecsv.ReadCsvFile("people.csv") // columns: ID, Name
+ages, _ := simplecsv.ReadCsvFile("ages.csv")     // columns: ID, Age
+joined, fieldExistsInBoth := people.JoinByField(ages, "ID")
+```
+
+`fieldExistsInBoth` is false if the field does not exist in one of the csvs.
+
+#### Left join
+
+`LeftJoinByField` is like `JoinByField`, but the rows of the first csv without a match in the second one are also in the result, with empty cells in the columns of the second csv:
+
+```go
+joined, fieldExistsInBoth := people.LeftJoinByField(ages, "ID")
+```
+
 ### Boolean functions
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results. 
@@ -420,7 +442,3 @@ Removes fields that are not in the list of fields, reorders the CSV by the list 
 fieldsList := []string{"Age","ID"}
 x, _ = x.OnlyThisFields(fieldsList)
 ```
-
-## To do
-
-* Function to join/merge two csvs by a common field.
