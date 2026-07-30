@@ -132,3 +132,109 @@ func TestAddRowDoesNotShareBackingArray(t *testing.T) {
 		t.Errorf("AddRow() modified the receiver: base = %v", base)
 	}
 }
+
+// Mutating any row of a returned csv must not change the csv it came from.
+
+func TestDeleteRowResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+	want := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+
+	next, ok := orig.DeleteRow(2)
+	if !ok {
+		t.Fatalf("DeleteRow() ok = false, want true")
+	}
+	next[1][0] = "MUTATED"
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the DeleteRow() result changed the source: orig = %v, want %v", orig, want)
+	}
+}
+
+func TestAddRowResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"A", "B"}, {"1", "2"}}
+	want := SimpleCsv{{"A", "B"}, {"1", "2"}}
+
+	next, ok := orig.AddRow([]string{"3", "4"})
+	if !ok {
+		t.Fatalf("AddRow() ok = false, want true")
+	}
+	next[0][0] = "MUTATED"
+	next[1][1] = "MUTATED"
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the AddRow() result changed the source: orig = %v, want %v", orig, want)
+	}
+}
+
+func TestSetRowResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+	want := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+
+	next, ok := orig.SetRow(1, []string{"x", "y"})
+	if !ok {
+		t.Fatalf("SetRow() ok = false, want true")
+	}
+	next[0][0] = "MUTATED" // header row, not set
+	next[2][0] = "MUTATED" // untouched row
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the SetRow() result changed the source: orig = %v, want %v", orig, want)
+	}
+}
+
+func TestSetCellResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+	want := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+
+	next, ok := orig.SetCell(0, 1, "x")
+	if !ok {
+		t.Fatalf("SetCell() ok = false, want true")
+	}
+	next[0][0] = "MUTATED" // other row: header
+	next[2][0] = "MUTATED" // other row: body
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the SetCell() result changed the source: orig = %v, want %v", orig, want)
+	}
+}
+
+func TestRenameHeaderResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"A", "B"}, {"1", "2"}}
+	want := SimpleCsv{{"A", "B"}, {"1", "2"}}
+
+	next, ok := orig.RenameHeader("A", "C")
+	if !ok {
+		t.Fatalf("RenameHeader() ok = false, want true")
+	}
+	next[1][0] = "MUTATED" // non-header row
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the RenameHeader() result changed the source: orig = %v, want %v", orig, want)
+	}
+}
+
+func TestSortByColumnResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"b", "2"}, {"a", "1"}, {"c", "3"}}
+	want := SimpleCsv{{"b", "2"}, {"a", "1"}, {"c", "3"}}
+
+	sorted, ok := orig.SortByColumn(0, true)
+	if !ok {
+		t.Fatalf("SortByColumn() ok = false, want true")
+	}
+	for i := range sorted {
+		sorted[i][0] = "MUTATED"
+	}
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the SortByColumn() result changed the source: orig = %v, want %v", orig, want)
+	}
+}
+
+func TestSortByFieldResultSharesNoData(t *testing.T) {
+	orig := SimpleCsv{{"K", "V"}, {"b", "2"}, {"a", "1"}}
+	want := SimpleCsv{{"K", "V"}, {"b", "2"}, {"a", "1"}}
+
+	sorted, ok := orig.SortByField("K", true)
+	if !ok {
+		t.Fatalf("SortByField() ok = false, want true")
+	}
+	sorted[0][0] = "MUTATED" // header row
+	sorted[1][0] = "MUTATED" // body row
+	if !reflect.DeepEqual(orig, want) {
+		t.Errorf("mutating the SortByField() result changed the source: orig = %v, want %v", orig, want)
+	}
+}

@@ -51,8 +51,7 @@ func (s SimpleCsv) SortByColumn(columnPosition int, ascending bool) (SimpleCsv, 
 	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
 		return s, false
 	}
-	sorted := make(SimpleCsv, len(s))
-	copy(sorted, s)
+	sorted := copyRows(s)
 	sortRows(sorted, columnPosition, ascending)
 	return sorted, true
 }
@@ -68,9 +67,8 @@ func (s SimpleCsv) SortByField(columnName string, ascending bool) (SimpleCsv, bo
 		return s, false
 	}
 	sorted := make(SimpleCsv, 0, len(s))
-	sorted = append(sorted, s[0])
-	body := make(SimpleCsv, len(s)-1)
-	copy(body, s[1:])
+	sorted = append(sorted, copyRow(s[0]))
+	body := copyRows(s[1:])
 	sortRows(body, columnPosition, ascending)
 	sorted = append(sorted, body...)
 	return sorted, true

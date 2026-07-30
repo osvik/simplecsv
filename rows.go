@@ -12,10 +12,13 @@ func copyRow(row []string) []string {
 	return newRow
 }
 
-// copyRows returns a new csv with the same rows as s
+// copyRows returns a new csv with a copy of each row of s,
+// so the result shares no data with s
 func copyRows(s SimpleCsv) SimpleCsv {
 	newCsv := make(SimpleCsv, len(s))
-	copy(newCsv, s)
+	for i, row := range s {
+		newCsv[i] = copyRow(row)
+	}
 	return newCsv
 }
 
@@ -56,9 +59,7 @@ func (s SimpleCsv) AddRow(rowValue []string) (SimpleCsv, bool) {
 	if len(s) == 0 || len(rowValue) != len(s[0]) {
 		return s, false
 	}
-	newCsv := make(SimpleCsv, len(s)+1)
-	copy(newCsv, s)
-	newCsv[len(s)] = copyRow(rowValue)
+	newCsv := append(copyRows(s), copyRow(rowValue))
 	return newCsv, true
 }
 
@@ -134,8 +135,11 @@ func (s SimpleCsv) UpdateRowCellsFromMap(rowNumber int, rowValue map[string]stri
 func (s SimpleCsv) DeleteRow(rowNumber int) (SimpleCsv, bool) {
 	if rowNumber >= 0 && rowNumber < len(s) {
 		newCsv := make(SimpleCsv, 0, len(s)-1)
-		newCsv = append(newCsv, s[:rowNumber]...)
-		newCsv = append(newCsv, s[rowNumber+1:]...)
+		for i, row := range s {
+			if i != rowNumber {
+				newCsv = append(newCsv, copyRow(row))
+			}
+		}
 		return newCsv, true
 	}
 	return s, false

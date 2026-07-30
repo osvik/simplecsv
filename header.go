@@ -54,7 +54,6 @@ func (s SimpleCsv) RenameHeader(oldHeader string, newHeader string) (SimpleCsv, 
 	headerPosition := s.GetHeaderPosition(oldHeader)
 	if headerPosition >= 0 && headerPosition < len(s[0]) {
 		newCsv := copyRows(s)
-		newCsv[0] = copyRow(s[0])
 		newCsv[0][headerPosition] = newHeader
 		return newCsv, true
 	}

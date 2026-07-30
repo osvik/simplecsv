@@ -25,7 +25,6 @@ func (s SimpleCsv) GetCellByField(columnName string, row int) (string, bool) {
 func (s SimpleCsv) SetCell(column int, row int, value string) (SimpleCsv, bool) {
 	if row >= 0 && row < len(s) && column >= 0 && column < len(s[row]) {
 		newCsv := copyRows(s)
-		newCsv[row] = copyRow(s[row])
 		newCsv[row][column] = value
 		return newCsv, true
 	}
