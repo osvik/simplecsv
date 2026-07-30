@@ -10,12 +10,20 @@ import (
 // SimpleCsv is the type for simple csv
 type SimpleCsv [][]string
 
-// CreateEmpyCsv creates an empty CSV with the headers passed as a slice
+// CreateEmptyCsv creates an empty CSV with the headers passed as a slice
 // The headers are copied, changes to the original slice don't affect the csv
-func CreateEmpyCsv(columnNames []string) SimpleCsv {
+func CreateEmptyCsv(columnNames []string) SimpleCsv {
 	a := make([][]string, 1)
 	a[0] = copyRow(columnNames)
 	return a
+}
+
+// CreateEmpyCsv creates an empty CSV with the headers passed as a slice
+//
+// Deprecated: use CreateEmptyCsv, this function was kept for compatibility
+// with the misspelled name
+func CreateEmpyCsv(columnNames []string) SimpleCsv {
+	return CreateEmptyCsv(columnNames)
 }
 
 // ReadCsvFile reads a file and returns a SimpleCsv.

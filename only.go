@@ -32,7 +32,7 @@ func (s SimpleCsv) OnlyThisFields(fields []string) (SimpleCsv, bool) {
 
 	positions := s.headerIndex()
 
-	newCsv := CreateEmpyCsv(fields)
+	newCsv := CreateEmptyCsv(fields)
 
 	for i := 1; i < len(s); i++ {
 		row := make([]string, 0, len(fields))

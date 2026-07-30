@@ -133,9 +133,9 @@ func TestAddRowDoesNotShareBackingArray(t *testing.T) {
 	}
 }
 
-func TestCreateEmpyCsvDoesNotAliasHeaders(t *testing.T) {
+func TestCreateEmptyCsvDoesNotAliasHeaders(t *testing.T) {
 	columnNames := []string{"A", "B"}
-	s := CreateEmpyCsv(columnNames)
+	s := CreateEmptyCsv(columnNames)
 
 	columnNames[0] = "MUTATED"
 	if s[0][0] != "A" {

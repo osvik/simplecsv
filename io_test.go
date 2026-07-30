@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestCreateEmpyCsv(t *testing.T) {
+func TestCreateEmptyCsv(t *testing.T) {
 	type args struct {
 		columnNames []string
 	}
@@ -14,17 +14,31 @@ func TestCreateEmpyCsv(t *testing.T) {
 		args args
 		want SimpleCsv
 	}{
-		{name: "CreateEmpyCsv",
+		{name: "CreateEmptyCsv",
 			want: SimpleCsv{{"Ann", "Ban", "Cann"}},
 			args: args{columnNames: []string{"Ann", "Ban", "Cann"}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := CreateEmpyCsv(tt.args.columnNames); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("CreateEmpyCsv() = %v, want %v", got, tt.want)
+			if got := CreateEmptyCsv(tt.args.columnNames); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("CreateEmptyCsv() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCreateEmpyCsvMatchesCreateEmptyCsv(t *testing.T) {
+	// CreateEmpyCsv is deprecated but must keep working like CreateEmptyCsv
+	columnNames := []string{"Ann", "Ban", "Cann"}
+	got := CreateEmpyCsv(columnNames)
+	want := CreateEmptyCsv(columnNames)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("CreateEmpyCsv() = %v, want %v", got, want)
+	}
+	columnNames[0] = "MUTATED"
+	if got[0][0] != "Ann" {
+		t.Errorf("mutating the input slice changed the csv headers: %v", got[0])
 	}
 }
 

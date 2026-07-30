@@ -29,7 +29,7 @@ CREATE
 Create empty file and define csv headers:
 
     var u simplecsv.SimpleCsv
-    u = simplecsv.CreateEmpyCsv([]string{"Age", "Gender", "ID"})
+    u = simplecsv.CreateEmptyCsv([]string{"Age", "Gender", "ID"})
 
 WRITE
 
