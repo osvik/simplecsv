@@ -10,6 +10,7 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 * methods that return a csv **never modify the original csv** and share no data with it: the returned csv is an independent copy. Get methods like `GetRow` and `GetHeaders` return copies
 * header names (the first row) must be **unique**, like database columns. Reading a file whose header row has duplicate names, creating a csv with duplicate headers, or renaming a header to a name that already exists is rejected. This guarantees name-based lookups (`GetCellByField`, `FindInField`, `SortByField`, `GetRowAsMap`, the `*FromMap` functions, etc.) address exactly one column.
 * all rows have the **same number of cells** as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and `AddRow` / `SetRow` reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps row operations consistent.
+* find and match (`FindInColumn`, `FindInField`, `MatchInColumn`, `MatchInField`) are **case-insensitive** by default: `Foo = foo = FOO`. Use the `*CaseSensitive` variants (`FindInColumnCaseSensitive`, `FindInFieldCaseSensitive`, `MatchInColumnCaseSensitive`, `MatchInFieldCaseSensitive`) when case matters.
 
 ## Installation
 
@@ -308,6 +309,8 @@ rowsWithWord, areParamsOk := x.MatchInColumn(2, "p([a-z]+)ch$")
 
 Use ^ and $ in the regular expression to match exact results.
 
+Matching is **case-insensitive** by default: `Foo = foo = FOO`. Use `MatchInColumnCaseSensitive` when case matters.
+
 #### Match in field
 
 Same as with MatchInColumn, but with a field (column name). Find where results match a regular expression in the third column (column "ID"):
@@ -320,12 +323,18 @@ Use ^ and $ in the regular expression to match exact results.
 
 Please note that `MatchInField`, unlike `MatchInColumn` never includes the header in the search result.
 
+Matching is **case-insensitive** by default: `Foo = foo = FOO`. Use `MatchInFieldCaseSensitive` when case matters.
+
 #### Case sensitive find
 
-`FindInColumn` and `FindInField` ignore case. Use `FindInColumnCaseSensitive` and `FindInFieldCaseSensitive` when case matters:
+`FindInColumn`, `FindInField`, `MatchInColumn` and `MatchInField` ignore case by default. Use the `*CaseSensitive` variants when case matters:
 
 ```go 
 rowsWithWord, validFieldName := x.FindInFieldCaseSensitive("Name", "Ana")
+```
+
+```go 
+rowsWithWord, areParamsOk := x.MatchInFieldCaseSensitive("ID", "p([a-z]+)ch$")
 ```
 
 ### Sort

@@ -135,6 +135,12 @@ func TestEmptyCsvDoesNotPanic(t *testing.T) {
 	if _, ok := s.MatchInField("A", "x"); ok {
 		t.Errorf("MatchInField() ok = true, want false")
 	}
+	if _, ok := s.MatchInColumnCaseSensitive(0, "x"); ok {
+		t.Errorf("MatchInColumnCaseSensitive() ok = true, want false")
+	}
+	if _, ok := s.MatchInFieldCaseSensitive("A", "x"); ok {
+		t.Errorf("MatchInFieldCaseSensitive() ok = true, want false")
+	}
 	if _, ok := s.RenameHeader("A", "B"); ok {
 		t.Errorf("RenameHeader() ok = true, want false")
 	}

@@ -19,6 +19,8 @@ Some notes:
 
 - all rows have the same number of cells as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and Write methods that add or set rows reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps AddRow, SetRow, the *FromMap functions, joins, OnlyThisFields, etc. consistent.
 
+- find and match (FindInColumn, FindInField, MatchInColumn, MatchInField) are case-insensitive by default: Foo = foo = FOO. Use the *CaseSensitive variants (FindInColumnCaseSensitive, FindInFieldCaseSensitive, MatchInColumnCaseSensitive, MatchInFieldCaseSensitive) when case matters.
+
 * CSV FILE *
 
 READ
@@ -221,6 +223,8 @@ Find where results match a regular expression in the third column (column 2):
 
 Use ^ and $ in the regular expression to match exact results.
 
+Matching is case-insensitive by default: Foo = foo = FOO. (This is achieved by prefixing the (?i) flag to the expression; you can still re-enable case-sensitivity inside the pattern with (?-i), or use MatchInColumnCaseSensitive for the whole match.)
+
 MATCH IN FIELD
 
 Same as with MatchInColumn, but with a field (column name). Find where results match a regular expression in the column "ID":
@@ -229,11 +233,14 @@ Same as with MatchInColumn, but with a field (column name). Find where results m
 
 Please note that `MatchInField`, unlike `MatchInColumn` never includes the header in the search result.
 
+Matching is case-insensitive by default: Foo = foo = FOO.
+
 CASE SENSITIVE FIND
 
-`FindInColumn` and `FindInField` ignore case. Use `FindInColumnCaseSensitive` and `FindInFieldCaseSensitive` when case matters:
+`FindInColumn`, `FindInField`, `MatchInColumn` and `MatchInField` ignore case by default. Use the `*CaseSensitive` variants when case matters:
 
     rowsWithWord, validFieldName = x.FindInFieldCaseSensitive("Name", "Ana")
+    rowsWithWord, areParamsOk = x.MatchInFieldCaseSensitive("ID", "p([a-z]+)ch$")
 
 * SORT *
 

@@ -306,3 +306,56 @@ func TestSimpleCsv_MatchInField(t *testing.T) {
 		})
 	}
 }
+
+// MatchInColumn and MatchInField are case-insensitive by default: Foo = foo =
+// FOO. The *CaseSensitive variants only match the exact case.
+func TestMatchCaseSensitivity(t *testing.T) {
+	s := SimpleCsv{
+		{"Name", "Value"},
+		{"Ana", "Peach"},
+		{"ana", "peach"},
+		{"Bob", "PEACH"},
+		{"Cid", "grape"},
+	}
+
+	// Case-insensitive by default: p([a-z]+)ch$ matches Peach, peach and PEACH.
+	got, ok := s.MatchInField("Value", "p([a-z]+)ch$")
+	if !ok || !reflect.DeepEqual(got, []int{1, 2, 3}) {
+		t.Errorf("MatchInField() = %v, %v, want [1 2 3], true", got, ok)
+	}
+
+	// The column variant is also case-insensitive. The header row "Value" does
+	// not match the pattern, so the result is the same body rows.
+	got, ok = s.MatchInColumn(1, "p([a-z]+)ch$")
+	if !ok || !reflect.DeepEqual(got, []int{1, 2, 3}) {
+		t.Errorf("MatchInColumn() = %v, %v, want [1 2 3], true", got, ok)
+	}
+
+	// Case-sensitive variant: only lowercase "peach" matches p([a-z]+)ch$.
+	got, ok = s.MatchInFieldCaseSensitive("Value", "p([a-z]+)ch$")
+	if !ok || !reflect.DeepEqual(got, []int{2}) {
+		t.Errorf("MatchInFieldCaseSensitive() = %v, %v, want [2], true", got, ok)
+	}
+
+	got, ok = s.MatchInColumnCaseSensitive(1, "p([a-z]+)ch$")
+	if !ok || !reflect.DeepEqual(got, []int{2}) {
+		t.Errorf("MatchInColumnCaseSensitive() = %v, %v, want [2], true", got, ok)
+	}
+
+	// Invalid field and invalid regex return ([], false) for both variants.
+	if _, ok := s.MatchInField("NoField", "p"); ok {
+		t.Errorf("MatchInField() ok = true, want false for a missing field")
+	}
+	if _, ok := s.MatchInField("Value", "["); ok {
+		t.Errorf("MatchInField() ok = true, want false for an invalid regex")
+	}
+	if _, ok := s.MatchInFieldCaseSensitive("NoField", "p"); ok {
+		t.Errorf("MatchInFieldCaseSensitive() ok = true, want false for a missing field")
+	}
+	if _, ok := s.MatchInFieldCaseSensitive("Value", "["); ok {
+		t.Errorf("MatchInFieldCaseSensitive() ok = true, want false for an invalid regex")
+	}
+	if _, ok := s.MatchInColumnCaseSensitive(9, "p"); ok {
+		t.Errorf("MatchInColumnCaseSensitive() ok = true, want false for an invalid column")
+	}
+}

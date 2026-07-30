@@ -78,10 +78,55 @@ func (s SimpleCsv) matchInColumn(columnPosition int, r *regexp.Regexp, startRow 
 	return results
 }
 
-// MatchInColumn returns a slice with the rownumbers where the regular expression applies in the  columnPosition
-// If the column or regular expression are not valid it returns an empty slice and a second false value
+// compileCaseInsensitive compiles pattern case-insensitively by prefixing the
+// (?i) flag, so that Foo = foo = FOO. A caller can still re-enable
+// case-sensitivity inside the pattern with (?-i).
+func compileCaseInsensitive(pattern string) (*regexp.Regexp, error) {
+	return regexp.Compile("(?i)" + pattern)
+}
+
+// MatchInColumn returns a slice with the rownumbers where the regular
+// expression applies in the columnPosition.
+// Matching is case-insensitive by default: Foo = foo = FOO. Use
+// MatchInColumnCaseSensitive when case matters.
+// If the column or regular expression are not valid it returns an empty slice
+// and a second false value.
 // The search includes row 0 (the header row), unlike MatchInField.
 func (s SimpleCsv) MatchInColumn(columnPosition int, regularexpression string) ([]int, bool) {
+	r, err := compileCaseInsensitive(regularexpression)
+	if err != nil {
+		return []int{}, false
+	}
+	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
+		return []int{}, false
+	}
+	return s.matchInColumn(columnPosition, r, 0), true
+}
+
+// MatchInField returns a slice with the rownumbers where the regular expression
+// applies in the column name.
+// Matching is case-insensitive by default: Foo = foo = FOO. Use
+// MatchInFieldCaseSensitive when case matters.
+// It never includes the header row in the search result.
+// If the field name or regular expression are not valid it returns an empty
+// slice and a second false value.
+func (s SimpleCsv) MatchInField(columnName string, regularexpression string) ([]int, bool) {
+	columnPosition := s.GetHeaderPosition(columnName)
+	if columnPosition == -1 {
+		return []int{}, false
+	}
+	r, err := compileCaseInsensitive(regularexpression)
+	if err != nil {
+		return []int{}, false
+	}
+	return s.matchInColumn(columnPosition, r, 1), true
+}
+
+// MatchInColumnCaseSensitive is like MatchInColumn but case matters: Foo != foo.
+// The search includes row 0 (the header row), unlike MatchInFieldCaseSensitive.
+// If the column or regular expression are not valid it returns an empty slice
+// and a second false value.
+func (s SimpleCsv) MatchInColumnCaseSensitive(columnPosition int, regularexpression string) ([]int, bool) {
 	r, err := regexp.Compile(regularexpression)
 	if err != nil {
 		return []int{}, false
@@ -92,9 +137,11 @@ func (s SimpleCsv) MatchInColumn(columnPosition int, regularexpression string) (
 	return s.matchInColumn(columnPosition, r, 0), true
 }
 
-// MatchInField returns a slice with the rownumbers where the regular expression applies in the column name
+// MatchInFieldCaseSensitive is like MatchInField but case matters: Foo != foo.
 // It never includes the header row in the search result.
-func (s SimpleCsv) MatchInField(columnName string, regularexpression string) ([]int, bool) {
+// If the field name or regular expression are not valid it returns an empty
+// slice and a second false value.
+func (s SimpleCsv) MatchInFieldCaseSensitive(columnName string, regularexpression string) ([]int, bool) {
 	columnPosition := s.GetHeaderPosition(columnName)
 	if columnPosition == -1 {
 		return []int{}, false
