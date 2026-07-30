@@ -11,10 +11,10 @@ import (
 type SimpleCsv [][]string
 
 // CreateEmpyCsv creates an empty CSV with the headers passed as a slice
+// The headers are copied, changes to the original slice don't affect the csv
 func CreateEmpyCsv(columnNames []string) SimpleCsv {
 	a := make([][]string, 1)
-	a[0] = make([]string, len(columnNames))
-	a[0] = columnNames
+	a[0] = copyRow(columnNames)
 	return a
 }
 

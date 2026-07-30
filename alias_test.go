@@ -133,6 +133,30 @@ func TestAddRowDoesNotShareBackingArray(t *testing.T) {
 	}
 }
 
+func TestCreateEmpyCsvDoesNotAliasHeaders(t *testing.T) {
+	columnNames := []string{"A", "B"}
+	s := CreateEmpyCsv(columnNames)
+
+	columnNames[0] = "MUTATED"
+	if s[0][0] != "A" {
+		t.Errorf("mutating the input slice changed the csv headers: %v", s[0])
+	}
+}
+
+func TestOnlyThisFieldsDoesNotAliasFields(t *testing.T) {
+	orig := SimpleCsv{{"A", "B"}, {"1", "2"}}
+	fields := []string{"A"}
+
+	only, ok := orig.OnlyThisFields(fields)
+	if !ok {
+		t.Fatalf("OnlyThisFields() ok = false, want true")
+	}
+	fields[0] = "MUTATED"
+	if only[0][0] != "A" {
+		t.Errorf("mutating the fields slice changed the csv headers: %v", only[0])
+	}
+}
+
 // Mutating any row of a returned csv must not change the csv it came from.
 
 func TestDeleteRowResultSharesNoData(t *testing.T) {
