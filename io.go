@@ -56,12 +56,19 @@ func ReadCsvFileComma(filename string, comma rune) (SimpleCsv, error) {
 
 // ReadCsv reads all the records from r using comma as the field separator
 // and returns a SimpleCsv or an error.
-// The first record is treated as the header row and its names must be unique,
+//
+// The first record is treated as the header row. Header names must be unique,
 // like database columns: a file with duplicate headers in the first row is
-// rejected with an error.
+// rejected with an error. All rows must have the same number of fields as the
+// header row: a ragged file is rejected with an error. This makes uniform row
+// width an invariant of a SimpleCsv, alongside the unique-headers invariant.
 func ReadCsv(r io.Reader, comma rune) (SimpleCsv, error) {
 	reader := csv.NewReader(r)
 	reader.Comma = comma
+	// FieldsPerRecord 0 (the encoding/csv default) records the field count of
+	// the first record and rejects any subsequent record with a different field
+	// count. Set it explicitly: ragged files are rejected, never accepted.
+	reader.FieldsPerRecord = 0
 	allRecords, err := reader.ReadAll()
 	if err != nil {
 		return nil, fmt.Errorf("simplecsv: cannot parse csv: %w", err)

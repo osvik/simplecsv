@@ -17,11 +17,13 @@ Some notes:
 
 - header names (the first row) must be unique, like database columns. Creating a csv with duplicate headers, reading a file whose first row has duplicate headers, or renaming a header to a name that already exists is rejected. This guarantees that name-based lookups (GetCellByField, FindInField, SortByField, GetRowAsMap, the *FromMap functions, etc.) address exactly one column.
 
+- all rows have the same number of cells as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and Write methods that add or set rows reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps AddRow, SetRow, the *FromMap functions, joins, OnlyThisFields, etc. consistent.
+
 * CSV FILE *
 
 READ
 
-Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an error reading the file or parsing the CSV, or if the file's header row contains duplicate names (headers must be unique).
+Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an error reading the file or parsing the CSV, if the file's header row contains duplicate names (headers must be unique), or if the file is ragged (rows with a different number of fields than the header row are rejected; uniform row width is an invariant).
 
     var x simplecsv.SimpleCsv
     x, fileRead = simplecsv.ReadCsvFile("my1file.csv")

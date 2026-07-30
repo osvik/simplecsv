@@ -146,29 +146,31 @@ func TestEmptyCsvDoesNotPanic(t *testing.T) {
 	}
 }
 
-// Ragged rows must not panic
+// Ragged CSV files (rows with a different number of fields than the header
+// row) are rejected on read: uniform row width is an invariant, like unique
+// headers.
 
-func TestRaggedCsvDoesNotPanic(t *testing.T) {
-	s := SimpleCsv{{"A", "B"}, {"1"}, {"2", "2", "extra"}}
+func TestReadCsvRejectsRagged(t *testing.T) {
+	// A row with fewer fields than the header row.
+	if _, err := ReadCsv(strings.NewReader("a,b,c\n1,2\n"), ','); err == nil {
+		t.Errorf("ReadCsv() expected an error for a ragged csv (short row)")
+	}
+	// A row with more fields than the header row.
+	if _, err := ReadCsv(strings.NewReader("a,b\n1,2,extra\n"), ','); err == nil {
+		t.Errorf("ReadCsv() expected an error for a ragged csv (long row)")
+	}
 
-	row, ok := s.GetRowAsMap(1)
-	if !ok {
-		t.Fatalf("GetRowAsMap() ok = false, want true")
+	// The same files read through the file wrappers are rejected too.
+	dir := t.TempDir()
+	short := filepath.Join(dir, "short.csv")
+	if werr := os.WriteFile(short, []byte("a,b,c\n1,2\n"), 0644); werr != nil {
+		t.Fatalf("cannot write temp file: %v", werr)
 	}
-	if row["A"] != "1" || row["B"] != "" {
-		t.Errorf("GetRowAsMap() = %v, want map[A:1 B:]", row)
+	if _, ok := ReadCsvFile(short); ok {
+		t.Errorf("ReadCsvFile() ok = true, want false for a ragged csv")
 	}
-	if _, ok := s.GetCell(1, 1); ok {
-		t.Errorf("GetCell() ok = true, want false for missing cell")
-	}
-	if _, ok := s.GetCellByField("B", 1); ok {
-		t.Errorf("GetCellByField() ok = true, want false for missing cell")
-	}
-	if got, ok := s.FindInColumn(1, "x"); !ok || len(got) != 0 {
-		t.Errorf("FindInColumn() = %v, %v, want empty slice, true", got, ok)
-	}
-	if _, ok := s.RemoveColumn(0); !ok {
-		t.Errorf("RemoveColumn() ok = false, want true")
+	if _, rerr := ReadCsvFileE(short); rerr == nil {
+		t.Errorf("ReadCsvFileE() err = nil, want an error for a ragged csv")
 	}
 }
 
