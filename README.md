@@ -8,6 +8,7 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 * all **write** methods that change the csv return the changed csv and a true/false value if the operation was successful
 * all cells are **strings**
 * methods that return a csv **never modify the original csv** and share no data with it: the returned csv is an independent copy. Get methods like `GetRow` and `GetHeaders` return copies
+* header names (the first row) must be **unique**, like database columns. Reading a file whose header row has duplicate names, creating a csv with duplicate headers, or renaming a header to a name that already exists is rejected. This guarantees name-based lookups (`GetCellByField`, `FindInField`, `SortByField`, `GetRowAsMap`, the `*FromMap` functions, etc.) address exactly one column.
 
 ## Installation
 
@@ -29,7 +30,7 @@ Simplecsv works with comma separated csv files.
 
 #### Read
 
-Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an error reading the file or parsing the CSV.
+Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an error reading the file or parsing the CSV, or if the file's header row contains duplicate names (headers must be unique).
 
 ```go
 var x simplecsv.SimpleCsv
@@ -39,11 +40,15 @@ x, fileRead = simplecsv.ReadCsvFile("my1file.csv")
 
 #### Create
 
-Create empty file and define csv headers:
+Create empty file and define csv headers. Header names must be unique; if they are not, the returned `error` is non-nil and the returned csv is `nil`:
 
 ```go
 var u simplecsv.SimpleCsv
-u = simplecsv.CreateEmptyCsv([]string{"Age", "Gender", "ID"})
+var err error
+u, err = simplecsv.CreateEmptyCsv([]string{"Age", "Gender", "ID"})
+if err != nil {
+	log.Fatal(err)
+}
 ```
 
 #### Write
@@ -121,7 +126,7 @@ Rename header: (old header, new header)
 x, headerExists := x.RenameHeader("ID", "IDnumber")
 ```
 
-`headerExists` is false if the old header does not exist.
+`headerExists` is false if the old header does not exist, or if `IDnumber` already exists as another column: header names must stay unique, so a rename that would produce a duplicate is rejected. Renaming a header to its own name is a no-op and is allowed.
 
 ### Rows
 

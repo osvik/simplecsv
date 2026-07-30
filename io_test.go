@@ -10,18 +10,33 @@ func TestCreateEmptyCsv(t *testing.T) {
 		columnNames []string
 	}
 	tests := []struct {
-		name string
-		args args
-		want SimpleCsv
+		name    string
+		args    args
+		want    SimpleCsv
+		wantErr bool
 	}{
 		{name: "CreateEmptyCsv",
 			want: SimpleCsv{{"Ann", "Ban", "Cann"}},
 			args: args{columnNames: []string{"Ann", "Ban", "Cann"}},
 		},
+		{name: "CreateEmptyCsvDuplicateHeaders",
+			args:    args{columnNames: []string{"Ann", "Ban", "Ann"}},
+			wantErr: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := CreateEmptyCsv(tt.args.columnNames); !reflect.DeepEqual(got, tt.want) {
+			got, err := CreateEmptyCsv(tt.args.columnNames)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("CreateEmptyCsv() err = %v, wantErr %v", err, tt.wantErr)
+			}
+			if tt.wantErr {
+				if got != nil {
+					t.Errorf("CreateEmptyCsv() csv = %v, want nil on error", got)
+				}
+				return
+			}
+			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("CreateEmptyCsv() = %v, want %v", got, tt.want)
 			}
 		})
@@ -31,8 +46,14 @@ func TestCreateEmptyCsv(t *testing.T) {
 func TestCreateEmpyCsvMatchesCreateEmptyCsv(t *testing.T) {
 	// CreateEmpyCsv is deprecated but must keep working like CreateEmptyCsv
 	columnNames := []string{"Ann", "Ban", "Cann"}
-	got := CreateEmpyCsv(columnNames)
-	want := CreateEmptyCsv(columnNames)
+	got, err := CreateEmpyCsv(columnNames)
+	if err != nil {
+		t.Fatalf("CreateEmpyCsv() unexpected error = %v", err)
+	}
+	want, err := CreateEmptyCsv(columnNames)
+	if err != nil {
+		t.Fatalf("CreateEmptyCsv() unexpected error = %v", err)
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("CreateEmpyCsv() = %v, want %v", got, want)
 	}

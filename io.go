@@ -10,19 +10,24 @@ import (
 // SimpleCsv is the type for simple csv
 type SimpleCsv [][]string
 
-// CreateEmptyCsv creates an empty CSV with the headers passed as a slice
-// The headers are copied, changes to the original slice don't affect the csv
-func CreateEmptyCsv(columnNames []string) SimpleCsv {
+// CreateEmptyCsv creates an empty CSV with the headers passed as a slice.
+// The headers are copied, changes to the original slice don't affect the csv.
+// Header names must be unique, like database columns: if columnNames contains
+// duplicates the returned error is non-nil and the returned csv is nil.
+func CreateEmptyCsv(columnNames []string) (SimpleCsv, error) {
+	if hasDuplicateHeaders(columnNames) {
+		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", columnNames)
+	}
 	a := make([][]string, 1)
 	a[0] = copyRow(columnNames)
-	return a
+	return a, nil
 }
 
 // CreateEmpyCsv creates an empty CSV with the headers passed as a slice
 //
 // Deprecated: use CreateEmptyCsv, this function was kept for compatibility
 // with the misspelled name
-func CreateEmpyCsv(columnNames []string) SimpleCsv {
+func CreateEmpyCsv(columnNames []string) (SimpleCsv, error) {
 	return CreateEmptyCsv(columnNames)
 }
 
@@ -51,12 +56,21 @@ func ReadCsvFileComma(filename string, comma rune) (SimpleCsv, error) {
 
 // ReadCsv reads all the records from r using comma as the field separator
 // and returns a SimpleCsv or an error.
+// The first record is treated as the header row and its names must be unique,
+// like database columns: a file with duplicate headers in the first row is
+// rejected with an error.
 func ReadCsv(r io.Reader, comma rune) (SimpleCsv, error) {
 	reader := csv.NewReader(r)
 	reader.Comma = comma
 	allRecords, err := reader.ReadAll()
 	if err != nil {
 		return nil, fmt.Errorf("simplecsv: cannot parse csv: %w", err)
+	}
+	if len(allRecords) == 0 {
+		return allRecords, nil
+	}
+	if hasDuplicateHeaders(allRecords[0]) {
+		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", allRecords[0])
 	}
 	return allRecords, nil
 }

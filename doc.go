@@ -15,21 +15,28 @@ Some notes:
 
 - Simplecsv works with comma separated csv files.
 
+- header names (the first row) must be unique, like database columns. Creating a csv with duplicate headers, reading a file whose first row has duplicate headers, or renaming a header to a name that already exists is rejected. This guarantees that name-based lookups (GetCellByField, FindInField, SortByField, GetRowAsMap, the *FromMap functions, etc.) address exactly one column.
+
 * CSV FILE *
 
 READ
 
-Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an error reading the file or parsing the CSV.
+Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an error reading the file or parsing the CSV, or if the file's header row contains duplicate names (headers must be unique).
 
     var x simplecsv.SimpleCsv
     x, fileRead = simplecsv.ReadCsvFile("my1file.csv")
 
 CREATE
 
-Create empty file and define csv headers:
+Create empty file and define csv headers. Header names must be unique; if they
+are not, the returned error is non-nil:
 
     var u simplecsv.SimpleCsv
-    u = simplecsv.CreateEmptyCsv([]string{"Age", "Gender", "ID"})
+    var err error
+    u, err = simplecsv.CreateEmptyCsv([]string{"Age", "Gender", "ID"})
+    if err != nil {
+        log.Fatal(err)
+    }
 
 WRITE
 
@@ -77,7 +84,10 @@ Rename header: (old header, new header)
 
     x, headerExists := x.RenameHeader("ID", "IDnumber")
 
-`headerExists` is false if the old header does not exist.
+`headerExists` is false if the old header does not exist, or if `IDnumber`
+already exists as another column: header names must stay unique, so a rename
+that would produce a duplicate is rejected. Renaming a header to its own name
+is a no-op and is allowed.
 
 * ROWS *
 

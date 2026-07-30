@@ -47,16 +47,35 @@ func (s SimpleCsv) headerIndex() map[string]int {
 	return index
 }
 
+// hasDuplicateHeaders reports whether headers contains the same name more than
+// once. Empty headers are treated like any other name, so repeated empty
+// strings count as duplicates. The library requires header names to be unique.
+func hasDuplicateHeaders(headers []string) bool {
+	seen := make(map[string]struct{}, len(headers))
+	for _, h := range headers {
+		if _, exists := seen[h]; exists {
+			return true
+		}
+		seen[h] = struct{}{}
+	}
+	return false
+}
+
 // RenameHeader renames the header and returns a new csv
-// Returns the second value as false if it did't found the oldHeader
+// Returns the second value as false if it did't found the oldHeader or if
+// newHeader already exists as a different column: the library requires header
+// names to be unique, so a rename that would produce a duplicate is rejected.
+// Renaming a header to its own name is a no-op and is allowed.
 // The original csv is not modified
 func (s SimpleCsv) RenameHeader(oldHeader string, newHeader string) (SimpleCsv, bool) {
 	headerPosition := s.GetHeaderPosition(oldHeader)
-	if headerPosition >= 0 && headerPosition < len(s[0]) {
-		newCsv := copyRows(s)
-		newCsv[0][headerPosition] = newHeader
-		return newCsv, true
+	if headerPosition < 0 || headerPosition >= len(s[0]) {
+		return s, false
 	}
-	return s, false
-
+	if newHeader != oldHeader && s.GetHeaderPosition(newHeader) != -1 {
+		return s, false
+	}
+	newCsv := copyRows(s)
+	newCsv[0][headerPosition] = newHeader
+	return newCsv, true
 }

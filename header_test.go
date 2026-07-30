@@ -147,6 +147,26 @@ func TestSimpleCsv_RenameHeader(t *testing.T) {
 			oldHeader: "KKK",
 			newHeader: "Xoo",
 		}},
+		{name: "RenameHeaderToExistingRejected", want: SimpleCsv{
+			{"Ann", "Ban", "Cann"},
+			{"Moo", "foo", "soo"},
+		}, want1: false, s: SimpleCsv{
+			{"Ann", "Ban", "Cann"},
+			{"Moo", "foo", "soo"},
+		}, args: args{
+			oldHeader: "Ban",
+			newHeader: "Ann",
+		}},
+		{name: "RenameHeaderToItselfIsNoop", want: SimpleCsv{
+			{"Ann", "Ban", "Cann"},
+			{"Moo", "foo", "soo"},
+		}, want1: true, s: SimpleCsv{
+			{"Ann", "Ban", "Cann"},
+			{"Moo", "foo", "soo"},
+		}, args: args{
+			oldHeader: "Ban",
+			newHeader: "Ban",
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

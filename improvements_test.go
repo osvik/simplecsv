@@ -2,6 +2,7 @@ package simplecsv
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -62,6 +63,25 @@ func TestReadCsvParseError(t *testing.T) {
 	_, err := ReadCsv(strings.NewReader("a,b\n\"unclosed\n"), ',')
 	if err == nil {
 		t.Errorf("ReadCsv() expected a parse error")
+	}
+}
+
+func TestReadCsvRejectsDuplicateHeaders(t *testing.T) {
+	_, err := ReadCsv(strings.NewReader("A,A\n1,2\n"), ',')
+	if err == nil {
+		t.Errorf("ReadCsv() expected an error for duplicate headers")
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "dup.csv")
+	if werr := os.WriteFile(path, []byte("A,A\n1,2\n"), 0644); werr != nil {
+		t.Fatalf("cannot write temp file: %v", werr)
+	}
+	if _, ok := ReadCsvFile(path); ok {
+		t.Errorf("ReadCsvFile() ok = true, want false for duplicate headers")
+	}
+	if _, rerr := ReadCsvFileE(path); rerr == nil {
+		t.Errorf("ReadCsvFileE() err = nil, want an error for duplicate headers")
 	}
 }
 

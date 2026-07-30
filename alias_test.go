@@ -135,7 +135,10 @@ func TestAddRowDoesNotShareBackingArray(t *testing.T) {
 
 func TestCreateEmptyCsvDoesNotAliasHeaders(t *testing.T) {
 	columnNames := []string{"A", "B"}
-	s := CreateEmptyCsv(columnNames)
+	s, err := CreateEmptyCsv(columnNames)
+	if err != nil {
+		t.Fatalf("CreateEmptyCsv() unexpected error = %v", err)
+	}
 
 	columnNames[0] = "MUTATED"
 	if s[0][0] != "A" {
