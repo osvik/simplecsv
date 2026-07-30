@@ -1,6 +1,6 @@
 package simplecsv
 
-// AddEmptyColumn ads an empty column at the end of the csv and returns a
+// AddEmptyColumn adds an empty column at the end of the csv and returns a
 // new csv. The original csv is not modified
 func (s SimpleCsv) AddEmptyColumn(columnName string) (SimpleCsv, bool) {
 	if len(s) == 0 {

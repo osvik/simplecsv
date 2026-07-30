@@ -54,6 +54,24 @@ func TestSimpleCsv_OnlyThisRows(t *testing.T) {
 				{"A3", "B3", "C3"},
 			},
 		},
+		{name: "OnlyThisRows3",
+			args: args{
+				header:    true,
+				rowsIndex: []int{0, 1},
+			},
+			want1: true,
+			want: SimpleCsv{
+				{"A", "B", "C"},
+				{"A", "B", "C"},
+				{"A1", "B1", "C1"},
+			},
+			s: SimpleCsv{
+				{"A", "B", "C"},
+				{"A1", "B1", "C1"},
+				{"A2", "B2", "C2"},
+				{"A3", "B3", "C3"},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

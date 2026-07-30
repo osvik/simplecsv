@@ -45,6 +45,7 @@ func sortRows(rows SimpleCsv, columnPosition int, ascending bool) {
 // SortByColumn sorts all the rows of the csv by the column in columnPosition
 // and returns a new sorted csv. The original csv is not modified, and later
 // changes to the sorted csv do not affect it.
+// All rows are sorted, including the header row (row 0), unlike SortByField.
 // Numbers are sorted numerically, other values as strings. The sort is stable.
 // If the column position is not valid it returns the csv unchanged and false.
 func (s SimpleCsv) SortByColumn(columnPosition int, ascending bool) (SimpleCsv, bool) {

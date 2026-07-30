@@ -427,7 +427,7 @@ Only are 2 functions to simplify and sort a csv.
 
 #### Only this rows
 
-It removes rows that are not in the index and reorders a CSV by the index order. If header is true, it starts by the csv header.
+It removes rows that are not in the index and reorders a CSV by the index order. If header is true, it starts by the csv header. Note: if header is true and the index contains 0, the header row appears twice in the result (once as the header, once as row 0).
 
 ```go 
 newIndex := []int{1,3}

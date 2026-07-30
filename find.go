@@ -27,6 +27,7 @@ func (s SimpleCsv) findInColumn(columnPosition int, word string, startRow int, i
 
 // FindInColumn returns a slice with the rownumbers where the "word" is in the  columnPosition
 // If the column is not valid it returns an empty slice and a second false value
+// The search includes row 0 (the header row), unlike FindInField.
 // Case does not matter: Foo = foo = FOO.
 func (s SimpleCsv) FindInColumn(columnPosition int, word string) ([]int, bool) {
 	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
@@ -48,6 +49,7 @@ func (s SimpleCsv) FindInField(columnName string, word string) ([]int, bool) {
 }
 
 // FindInColumnCaseSensitive is like FindInColumn but case matters: Foo != foo.
+// The search includes row 0 (the header row), unlike FindInFieldCaseSensitive.
 func (s SimpleCsv) FindInColumnCaseSensitive(columnPosition int, word string) ([]int, bool) {
 	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
 		return []int{}, false
@@ -78,6 +80,7 @@ func (s SimpleCsv) matchInColumn(columnPosition int, r *regexp.Regexp, startRow 
 
 // MatchInColumn returns a slice with the rownumbers where the regular expression applies in the  columnPosition
 // If the column or regular expression are not valid it returns an empty slice and a second false value
+// The search includes row 0 (the header row), unlike MatchInField.
 func (s SimpleCsv) MatchInColumn(columnPosition int, regularexpression string) ([]int, bool) {
 	r, err := regexp.Compile(regularexpression)
 	if err != nil {

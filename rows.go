@@ -52,7 +52,7 @@ func (s SimpleCsv) GetRowAsMap(rowNumber int) (map[string]string, bool) {
 	return RowAsMap, false
 }
 
-// AddRow ads a row at the end of the csv and returns a new csv
+// AddRow adds a row at the end of the csv and returns a new csv
 // The row is copied, changes to the original slice don't affect the csv
 // The original csv is not modified
 func (s SimpleCsv) AddRow(rowValue []string) (SimpleCsv, bool) {
@@ -64,7 +64,7 @@ func (s SimpleCsv) AddRow(rowValue []string) (SimpleCsv, bool) {
 }
 
 // AddRowFromMap adds map values to a row.
-// Ignores keys with unexistiging headers
+// Ignores keys with unexisting headers
 // Fills blank where the key does not exists
 func (s SimpleCsv) AddRowFromMap(rowValue map[string]string) (SimpleCsv, bool) {
 	headers := s.GetHeaders()
@@ -91,7 +91,7 @@ func (s SimpleCsv) SetRow(rowNumber int, rowValue []string) (SimpleCsv, bool) {
 }
 
 // SetRowFromMap replaces a row by the maps value
-// Ignores keys with unexistiging headers
+// Ignores keys with unexisting headers
 // Fills blank where the key does not exists
 func (s SimpleCsv) SetRowFromMap(rowNumber int, rowValue map[string]string) (SimpleCsv, bool) {
 	headers := s.GetHeaders()
@@ -107,7 +107,7 @@ func (s SimpleCsv) SetRowFromMap(rowNumber int, rowValue map[string]string) (Sim
 
 // UpdateRowCellsFromMap updates the cells whose column name is a key in the map
 // and maintains the value of all the others.
-// Ignores keys with unexistiging headers.
+// Ignores keys with unexisting headers.
 // A key with an empty string value sets the cell to an empty string.
 func (s SimpleCsv) UpdateRowCellsFromMap(rowNumber int, rowValue map[string]string) (SimpleCsv, bool) {
 	headers := s.GetHeaders()

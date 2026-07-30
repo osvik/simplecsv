@@ -2,12 +2,14 @@ package simplecsv
 
 // OnlyThisRows removes all rows that are not in the index and sorts the csv by the index order
 // All rows must exist or it fails
+// If header is true, the header row is always the first row of the result,
+// so including 0 in rowsIndex duplicates the header row in the result
 func (s SimpleCsv) OnlyThisRows(rowsIndex []int, header bool) (SimpleCsv, bool) {
 	ok := true
 
-	lenghtS := len(s)
+	lengthS := len(s)
 	for _, v := range rowsIndex {
-		if v < 0 || v >= lenghtS {
+		if v < 0 || v >= lengthS {
 			ok = false
 			return s, ok
 		}
