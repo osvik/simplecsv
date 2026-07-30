@@ -2,16 +2,16 @@ package simplecsv
 
 import "sort"
 
-// countIndexesInSlices counts how many times an integrer shows up in one or more slices
+// countIndexesInSlices counts in how many slices each integer shows up.
+// Duplicates inside one slice are counted only once, so each slice is
+// treated as a set.
 func countIndexesInSlices(indexes [][]int) map[int]int {
 	valuesMap := map[int]int{}
-	var valueExists bool
 	for _, toCount := range indexes {
+		seen := map[int]bool{}
 		for _, v := range toCount {
-			_, valueExists = valuesMap[v]
-			if valueExists != true {
-				valuesMap[v] = 1
-			} else {
+			if !seen[v] {
+				seen[v] = true
 				valuesMap[v]++
 			}
 		}
@@ -45,7 +45,9 @@ func OrIndex(indexes ...[]int) []int {
 	return result
 }
 
-// AndIndex operates an AND operator in the indexes
+// AndIndex operates an AND operator in the indexes: it returns the values
+// present in every index, treating each index as a set (duplicates inside
+// one index do not count as presence in the others)
 // The result is sorted in ascending order
 func AndIndex(indexes ...[]int) []int {
 	minTimes := len(indexes)
