@@ -21,6 +21,8 @@ Some notes:
 
 - find and match (FindInColumn, FindInField, MatchInColumn, MatchInField) are case-insensitive by default: Foo = foo = FOO. Use the *CaseSensitive variants (FindInColumnCaseSensitive, FindInFieldCaseSensitive, MatchInColumnCaseSensitive, MatchInFieldCaseSensitive) when case matters.
 
+- CSV / formula injection: values that begin with =, +, -, @, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The Write* functions write values verbatim and so do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call SanitizeFormulas first to prefix those cells with a single quote '; callers that do not want their bytes changed should not call it.
+
 * CSV FILE *
 
 READ
@@ -47,6 +49,25 @@ WRITE
 Write the SimpleCsv object to my2file.csv. If there's an error, `wasWritten` is false.
 
     wasWritten := u.WriteCsvFile("my2file.csv")
+
+SANITIZE (CSV / FORMULA INJECTION)
+
+The Write* functions write values verbatim. A value that begins with `=`, `+`,
+`-`, `@`, a tab or a carriage return is interpreted as a formula by spreadsheet
+applications (Excel, LibreOffice Calc, Google Sheets), and can be used to
+execute commands or read other cells when the file is opened. This is a real
+risk when the csv contains data that may be attacker-controlled (exported logs,
+form input, scraped content) and is later opened in a spreadsheet.
+
+`SanitizeFormulas` returns an independent copy of the csv in which every such
+cell is prefixed with a single quote `'` (the spreadsheet convention), so the
+value is treated as text. Escaping changes data (for example `-5` becomes
+`'-5`, though the spreadsheet hides the quote and displays `-5` as text), so
+sanitizing is opt-in. The original csv is not modified.
+
+    safe := u.SanitizeFormulas()
+    wasWritten := safe.WriteCsvFile("export.csv")
+    err := safe.WriteTo(os.Stdout, ',')
 
 ERRORS
 

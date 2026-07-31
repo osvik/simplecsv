@@ -11,6 +11,7 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 * header names (the first row) must be **unique**, like database columns. Reading a file whose header row has duplicate names, creating a csv with duplicate headers, or renaming a header to a name that already exists is rejected. This guarantees name-based lookups (`GetCellByField`, `FindInField`, `SortByField`, `GetRowAsMap`, the `*FromMap` functions, etc.) address exactly one column.
 * all rows have the **same number of cells** as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and `AddRow` / `SetRow` reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps row operations consistent.
 * find and match (`FindInColumn`, `FindInField`, `MatchInColumn`, `MatchInField`) are **case-insensitive** by default: `Foo = foo = FOO`. Use the `*CaseSensitive` variants (`FindInColumnCaseSensitive`, `FindInFieldCaseSensitive`, `MatchInColumnCaseSensitive`, `MatchInFieldCaseSensitive`) when case matters.
+* CSV / formula injection: values that begin with `=`, `+`, `-`, `@`, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The `Write*` functions write values **verbatim** and do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call `SanitizeFormulas` first to prefix those cells with a single quote `'`. Do not open untrusted CSVs in a spreadsheet without sanitization. Callers that do not want their bytes changed should not call it.
 
 ## Installation
 
@@ -59,6 +60,18 @@ Write the SimpleCsv object to my2file.csv. If there's an error, `wasWritten` is 
 
 ```go
 wasWritten := u.WriteCsvFile("my2file.csv")
+```
+
+#### Sanitize (CSV / formula injection)
+
+The `Write*` functions write values verbatim. A value that begins with `=`, `+`, `-`, `@`, a tab or a carriage return is interpreted as a **formula** by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets), and can be used to execute commands or read other cells when the file is opened. This is a real risk when the csv contains data that may be attacker-controlled (exported logs, form input, scraped content) and is later opened in a spreadsheet. Do not open untrusted CSVs in a spreadsheet without sanitization.
+
+`SanitizeFormulas` returns an independent copy of the csv in which every such cell is prefixed with a single quote `'` (the spreadsheet convention), so the value is treated as text. Escaping changes data (for example `-5` becomes `'-5`, though the spreadsheet hides the quote and displays `-5` as text), so sanitizing is **opt-in**. The original csv is not modified.
+
+```go
+safe := u.SanitizeFormulas()
+wasWritten := safe.WriteCsvFile("export.csv")
+err := safe.WriteTo(os.Stdout, ',')
 ```
 
 #### Errors
