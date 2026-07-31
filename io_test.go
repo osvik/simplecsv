@@ -1,6 +1,7 @@
 package simplecsv
 
 import (
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -139,6 +140,8 @@ func TestReadCsvLimit(t *testing.T) {
 }
 
 func TestSimpleCsv_WriteCsvFile(t *testing.T) {
+	outputPath := filepath.Join(t.TempDir(), "small.csv")
+
 	type args struct {
 		filename string
 	}
@@ -149,7 +152,7 @@ func TestSimpleCsv_WriteCsvFile(t *testing.T) {
 		want bool
 	}{
 		{name: "WriteCsvFile1",
-			args: args{filename: "testdata/small.csv"},
+			args: args{filename: outputPath},
 			want: true,
 			s: SimpleCsv{
 				{"Nome", "Email", "Telefono"},
