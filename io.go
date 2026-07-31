@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 )
 
 // SimpleCsv is the type for simple csv
@@ -95,18 +96,40 @@ func (s SimpleCsv) WriteCsvFileE(filename string) error {
 
 // WriteCsvFileComma writes the SimpleCsv to a file using comma as the field
 // separator and returns an error on failure.
+//
+// The write is atomic: the csv is first written to a temporary file in the
+// same directory as filename and then renamed over it, so a failed or
+// interrupted write cannot truncate or corrupt the destination. The temporary
+// file (and therefore the destination after the rename) is created with mode
+// 0600 (owner-readable only), so written files are not world-readable by
+// default; callers that need different permissions can os.Chmod the result.
+// Because the destination is replaced with os.Rename rather than opened, a
+// symlink planted at filename is replaced instead of followed: the write does
+// not follow a symlink at the destination.
 func (s SimpleCsv) WriteCsvFileComma(filename string, comma rune) error {
-	file, err := os.Create(filename)
+	dir := filepath.Dir(filename)
+	tmp, err := os.CreateTemp(dir, ".simplecsv-*")
 	if err != nil {
-		return fmt.Errorf("simplecsv: cannot create %q: %w", filename, err)
+		return fmt.Errorf("simplecsv: cannot create temp file for %q: %w", filename, err)
 	}
-	werr := s.WriteTo(file, comma)
-	cerr := file.Close()
+	tmpName := tmp.Name()
+	// os.CreateTemp opens with 0600 on Unix; chmod explicitly so the final
+	// file is owner-readable only by default regardless of CreateTemp's mode.
+	defer os.Remove(tmpName) // no-op once the temp has been renamed
+	if cerr := os.Chmod(tmpName, 0600); cerr != nil {
+		tmp.Close()
+		return fmt.Errorf("simplecsv: cannot set permissions on temp file for %q: %w", filename, cerr)
+	}
+	werr := s.WriteTo(tmp, comma)
+	cerr := tmp.Close()
 	if werr != nil {
-		return werr
+		return fmt.Errorf("simplecsv: cannot write %q: %w", filename, werr)
 	}
 	if cerr != nil {
-		return fmt.Errorf("simplecsv: cannot close %q: %w", filename, cerr)
+		return fmt.Errorf("simplecsv: cannot close temp file for %q: %w", filename, cerr)
+	}
+	if rerr := os.Rename(tmpName, filename); rerr != nil {
+		return fmt.Errorf("simplecsv: cannot rename temp file to %q: %w", filename, rerr)
 	}
 	return nil
 }

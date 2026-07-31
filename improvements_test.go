@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -363,5 +364,152 @@ func TestFindCaseSensitive(t *testing.T) {
 	}
 	if _, ok := s.FindInColumnCaseSensitive(9, "Ana"); ok {
 		t.Errorf("FindInColumnCaseSensitive() ok = true, want false for an invalid column")
+	}
+}
+
+// Written files are atomically replaced (temp file + rename), are mode 0600
+// (owner-readable only), and leave no temp file behind.
+
+func TestWriteCsvFileCommaIsAtomicAndMode0600(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "out.csv")
+	s := SimpleCsv{{"Name", "Age"}, {"Ana", "30"}, {"Bob", "7"}}
+
+	if err := s.WriteCsvFileComma(dest, ','); err != nil {
+		t.Fatalf("WriteCsvFileComma() unexpected error = %v", err)
+	}
+
+	info, err := os.Stat(dest)
+	if err != nil {
+		t.Fatalf("cannot stat destination: %v", err)
+	}
+	if runtime.GOOS != "windows" {
+		if got := info.Mode().Perm(); got != 0600 {
+			t.Errorf("destination mode = %o, want 0600", got)
+		}
+	}
+
+	got, err := ReadCsvFileE(dest)
+	if err != nil {
+		t.Fatalf("ReadCsvFileE() unexpected error = %v", err)
+	}
+	if !reflect.DeepEqual(got, s) {
+		t.Errorf("round-trip = %v, want %v", got, s)
+	}
+
+	// No temp file left behind in the destination directory.
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("cannot read destination dir: %v", err)
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".simplecsv-") {
+			t.Errorf("leftover temp file: %s", e.Name())
+		}
+	}
+}
+
+// A failed write must not truncate or corrupt the destination, and must not
+// leave a temp file behind.
+//
+// The failure is forced at the rename step in a deterministic, cross-platform
+// way: the destination already exists as a non-empty directory, so os.Rename
+// of a regular temp file onto it fails after the temp is created. The atomic
+// write path then removes the temp and leaves the destination untouched; it
+// never opens the destination for writing, so there is no truncation window.
+
+func TestWriteCsvFileCommaPreservesDestinationOnFailure(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "out.csv")
+	if err := os.Mkdir(dest, 0755); err != nil {
+		t.Fatalf("cannot create destination dir: %v", err)
+	}
+	sentinel := filepath.Join(dest, "keep.csv")
+	sentinelContent := []byte("keep\n")
+	if err := os.WriteFile(sentinel, sentinelContent, 0644); err != nil {
+		t.Fatalf("cannot seed sentinel: %v", err)
+	}
+
+	s := SimpleCsv{{"A", "B"}, {"1", "2"}}
+	if err := s.WriteCsvFileComma(dest, ','); err == nil {
+		t.Fatalf("WriteCsvFileComma() expected a rename error for a directory destination")
+	}
+
+	// The destination is still the same non-empty directory, sentinel intact.
+	info, err := os.Stat(dest)
+	if err != nil {
+		t.Fatalf("cannot stat destination: %v", err)
+	}
+	if !info.IsDir() {
+		t.Fatalf("destination was replaced, want the original directory preserved")
+	}
+	got, err := os.ReadFile(sentinel)
+	if err != nil {
+		t.Fatalf("cannot read sentinel: %v", err)
+	}
+	if !bytes.Equal(got, sentinelContent) {
+		t.Errorf("sentinel changed = %q, want %q", got, sentinelContent)
+	}
+
+	// No temp file left behind in the destination's parent directory.
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("cannot read parent dir: %v", err)
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".simplecsv-") {
+			t.Errorf("leftover temp file after failure: %s", e.Name())
+		}
+	}
+}
+
+// os.Rename replaces a symlink at the destination instead of following it, so
+// a planted symlink cannot redirect the write into a different file. The
+// symlink target is left untouched and the destination becomes a regular file.
+
+func TestWriteCsvFileCommaReplacesSymlinkNotFollowed(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink semantics differ on windows")
+	}
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.csv")
+	link := filepath.Join(dir, "link.csv")
+
+	targetContent := []byte("secret\n")
+	if err := os.WriteFile(target, targetContent, 0600); err != nil {
+		t.Fatalf("cannot seed target: %v", err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatalf("cannot create symlink: %v", err)
+	}
+
+	s := SimpleCsv{{"H"}, {"v"}}
+	if err := s.WriteCsvFileComma(link, ','); err != nil {
+		t.Fatalf("WriteCsvFileComma() unexpected error = %v", err)
+	}
+
+	// The destination is now a regular file, not a symlink.
+	info, err := os.Lstat(link)
+	if err != nil {
+		t.Fatalf("cannot lstat destination: %v", err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		t.Errorf("destination is still a symlink, want a regular file")
+	}
+	got, err := os.ReadFile(link)
+	if err != nil {
+		t.Fatalf("cannot read destination: %v", err)
+	}
+	if want := "H\nv\n"; string(got) != want {
+		t.Errorf("destination = %q, want %q", got, want)
+	}
+
+	// The symlink target was not followed: it still holds the original secret.
+	orig, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("cannot read target: %v", err)
+	}
+	if !bytes.Equal(orig, targetContent) {
+		t.Errorf("symlink target changed = %q, want %q", orig, targetContent)
 	}
 }

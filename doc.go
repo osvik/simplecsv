@@ -23,6 +23,8 @@ Some notes:
 
 - CSV / formula injection: values that begin with =, +, -, @, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The Write* functions write values verbatim and so do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call SanitizeFormulas first to prefix those cells with a single quote '; callers that do not want their bytes changed should not call it.
 
+- writes are atomic and not world-readable: WriteCsvFile / WriteCsvFileE / WriteCsvFileComma write the csv to a temporary file in the same directory as the destination and then rename it over the destination, so a failed or interrupted write cannot truncate or corrupt the destination. The file (new or overwritten) ends up with mode 0600 (owner-readable only); callers that need different permissions can os.Chmod the result. Because the destination is replaced with os.Rename rather than opened, a symlink planted at the destination is replaced instead of followed.
+
 * CSV FILE *
 
 READ
@@ -49,6 +51,11 @@ WRITE
 Write the SimpleCsv object to my2file.csv. If there's an error, `wasWritten` is false.
 
     wasWritten := u.WriteCsvFile("my2file.csv")
+
+The write is atomic (the csv is written to a temp file in the same directory
+and renamed over the destination, so a failed or interrupted write cannot
+corrupt the destination), the file ends up with mode 0600 (owner-readable
+only), and a symlink at the destination is replaced rather than followed.
 
 SANITIZE (CSV / FORMULA INJECTION)
 

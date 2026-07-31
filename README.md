@@ -12,6 +12,7 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 * all rows have the **same number of cells** as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and `AddRow` / `SetRow` reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps row operations consistent.
 * find and match (`FindInColumn`, `FindInField`, `MatchInColumn`, `MatchInField`) are **case-insensitive** by default: `Foo = foo = FOO`. Use the `*CaseSensitive` variants (`FindInColumnCaseSensitive`, `FindInFieldCaseSensitive`, `MatchInColumnCaseSensitive`, `MatchInFieldCaseSensitive`) when case matters.
 * CSV / formula injection: values that begin with `=`, `+`, `-`, `@`, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The `Write*` functions write values **verbatim** and do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call `SanitizeFormulas` first to prefix those cells with a single quote `'`. Do not open untrusted CSVs in a spreadsheet without sanitization. Callers that do not want their bytes changed should not call it.
+* writes are **atomic** and **not world-readable**: `WriteCsvFile` / `WriteCsvFileE` / `WriteCsvFileComma` write the csv to a temporary file in the same directory as the destination and then rename it over the destination, so a failed or interrupted write cannot truncate or corrupt the destination. The file (new or overwritten) ends up with mode `0600` (owner-readable only); callers that need different permissions can `os.Chmod` the result. Because the destination is replaced with `os.Rename` rather than opened, a symlink planted at the destination is replaced instead of followed.
 
 ## Installation
 
@@ -61,6 +62,8 @@ Write the SimpleCsv object to my2file.csv. If there's an error, `wasWritten` is 
 ```go
 wasWritten := u.WriteCsvFile("my2file.csv")
 ```
+
+The write is **atomic**: the csv is written to a temp file in the same directory and renamed over the destination, so a failed or interrupted write cannot truncate or corrupt the destination. The file (new or overwritten) ends up with mode `0600` (owner-readable only); callers that need different permissions can `os.Chmod` the result. A symlink at the destination is replaced rather than followed.
 
 #### Sanitize (CSV / formula injection)
 
