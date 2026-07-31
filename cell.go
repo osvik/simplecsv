@@ -21,21 +21,25 @@ func (s SimpleCsv) GetCellByField(columnName string, row int) (string, bool) {
 }
 
 // SetCell changes the value of a cell and returns a new csv
-// The original csv is not modified
+// The original csv is not modified. Setting a header cell (row 0) that would
+// produce duplicate header names is rejected.
 func (s SimpleCsv) SetCell(column int, row int, value string) (SimpleCsv, bool) {
 	if row >= 0 && row < len(s) && column >= 0 && column < len(s[row]) {
 		newCsv := copyRows(s)
 		newCsv[row][column] = value
+		if row == 0 && hasDuplicateHeaders(newCsv[0]) {
+			return s.fail()
+		}
 		return newCsv, true
 	}
-	return s, false
+	return s.fail()
 }
 
 // SetCellByField changes the value of a cell with a specific column
 func (s SimpleCsv) SetCellByField(columnName string, row int, value string) (SimpleCsv, bool) {
 	columnPosition := s.GetHeaderPosition(columnName)
 	if columnPosition == -1 {
-		return s, false
+		return s.fail()
 	}
 	return s.SetCell(columnPosition, row, value)
 }

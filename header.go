@@ -70,10 +70,10 @@ func hasDuplicateHeaders(headers []string) bool {
 func (s SimpleCsv) RenameHeader(oldHeader string, newHeader string) (SimpleCsv, bool) {
 	headerPosition := s.GetHeaderPosition(oldHeader)
 	if headerPosition < 0 || headerPosition >= len(s[0]) {
-		return s, false
+		return s.fail()
 	}
 	if newHeader != oldHeader && s.GetHeaderPosition(newHeader) != -1 {
-		return s, false
+		return s.fail()
 	}
 	newCsv := copyRows(s)
 	newCsv[0][headerPosition] = newHeader

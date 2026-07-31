@@ -13,9 +13,13 @@ type SimpleCsv [][]string
 
 // CreateEmptyCsv creates an empty CSV with the headers passed as a slice.
 // The headers are copied, changes to the original slice don't affect the csv.
-// Header names must be unique, like database columns: if columnNames contains
-// duplicates the returned error is non-nil and the returned csv is nil.
+// At least one header is required. Header names must be unique, like database
+// columns: if columnNames is empty or contains duplicates the returned error
+// is non-nil and the returned csv is nil.
 func CreateEmptyCsv(columnNames []string) (SimpleCsv, error) {
+	if len(columnNames) == 0 {
+		return nil, fmt.Errorf("simplecsv: at least one header is required")
+	}
 	if hasDuplicateHeaders(columnNames) {
 		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", columnNames)
 	}
@@ -236,8 +240,7 @@ func (s SimpleCsv) WriteCsvFileComma(filename string, comma rune) error {
 func (s SimpleCsv) WriteTo(w io.Writer, comma rune) error {
 	cw := csv.NewWriter(w)
 	cw.Comma = comma
-	cw.WriteAll(s)
-	if err := cw.Error(); err != nil {
+	if err := cw.WriteAll(s); err != nil {
 		return fmt.Errorf("simplecsv: cannot write csv: %w", err)
 	}
 	return nil

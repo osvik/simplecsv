@@ -32,6 +32,20 @@ func TestSimpleCsv_AddEmptyColumn(t *testing.T) {
 				columnName: "New",
 			},
 		},
+		{name: "AddEmptyColumnDuplicate",
+			want: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+				{"Moo", "foo", "soo"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+				{"Moo", "foo", "soo"},
+			},
+			args: args{
+				columnName: "Ann",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -125,6 +125,19 @@ func TestSimpleCsv_OnlyThisFields(t *testing.T) {
 			}, args: args{
 				fields: []string{"A", "C", "D"},
 			}},
+		{name: "OnlyThisFieldsEmpty",
+			want1: false,
+			want: SimpleCsv{
+				{"A", "B", "C"},
+				{"A1", "B1", "C1"},
+			},
+			s: SimpleCsv{
+				{"A", "B", "C"},
+				{"A1", "B1", "C1"},
+			},
+			args: args{
+				fields: []string{},
+			}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

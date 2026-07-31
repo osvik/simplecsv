@@ -23,7 +23,9 @@ Some notes:
 
 - find and match (FindInColumn, FindInField, MatchInColumn, MatchInField) are case-insensitive by default: Foo = foo = FOO. Use the *CaseSensitive variants (FindInColumnCaseSensitive, FindInFieldCaseSensitive, MatchInColumnCaseSensitive, MatchInFieldCaseSensitive) when case matters.
 
-- CSV / formula injection: values that begin with =, +, -, @, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The Write* functions write values verbatim and so do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call SanitizeFormulas first to prefix those cells with a single quote '; callers that do not want their bytes changed should not call it.
+- header names require at least one column: CreateEmptyCsv and OnlyThisFields reject an empty header list.
+
+- CSV / formula injection: values that begin with =, +, -, @, a tab, a carriage return, a line feed, or the full-width variants ＝, ＋, －, ＠ are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The Write* functions write values verbatim and so do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call SanitizeFormulas first to prefix those cells with a single quote '; callers that do not want their bytes changed should not call it.
 
 - writes are atomic and not world-readable: WriteCsvFile / WriteCsvFileE / WriteCsvFileComma write the csv to a temporary file in the same directory as the destination and then rename it over the destination, so a failed or interrupted write cannot truncate or corrupt the destination. The file (new or overwritten) ends up with mode 0600 (owner-readable only); callers that need different permissions can os.Chmod the result. Because the destination is replaced with os.Rename rather than opened, a symlink planted at the destination is replaced instead of followed.
 
@@ -62,11 +64,12 @@ only), and a symlink at the destination is replaced rather than followed.
 SANITIZE (CSV / FORMULA INJECTION)
 
 The Write* functions write values verbatim. A value that begins with `=`, `+`,
-`-`, `@`, a tab or a carriage return is interpreted as a formula by spreadsheet
-applications (Excel, LibreOffice Calc, Google Sheets), and can be used to
-execute commands or read other cells when the file is opened. This is a real
-risk when the csv contains data that may be attacker-controlled (exported logs,
-form input, scraped content) and is later opened in a spreadsheet.
+`-`, `@`, a tab, a carriage return, a line feed, or the full-width variants
+`＝`, `＋`, `－`, `＠` is interpreted as a formula by spreadsheet applications
+(Excel, LibreOffice Calc, Google Sheets), and can be used to execute commands
+or read other cells when the file is opened. This is a real risk when the csv
+contains data that may be attacker-controlled (exported logs, form input,
+scraped content) and is later opened in a spreadsheet.
 
 `SanitizeFormulas` returns an independent copy of the csv in which every such
 cell is prefixed with a single quote `'` (the spreadsheet convention), so the
@@ -292,7 +295,7 @@ CASE SENSITIVE FIND
 
 SORT BY FIELD
 
-Sorts the csv by a column name and returns a new sorted csv. The header row stays at the top and the original csv is not modified. Numbers are sorted numerically, other values as strings. The sort is stable.
+Sorts the csv by a column name and returns a new sorted csv. The header row stays at the top and the original csv is not modified. Finite numbers are sorted numerically among themselves and appear before non-numeric values (including NaN and Inf), which are sorted as strings. The sort is stable.
 
     sortedCsv, fieldExists := x.SortByField("Age", true)
 
@@ -321,7 +324,7 @@ SORT AN INDEX
 
 INNER JOIN
 
-`JoinByField` joins two csvs by a common field and returns a new csv with the rows where the field has the same value in both csvs. The result has all the columns of the first csv, followed by the columns of the second csv except the join column. If a join value shows up more than once, all combinations of rows are in the result. Values are compared exactly: case matters. The source csvs are not modified.
+`JoinByField` joins two csvs by a common field and returns a new csv with the rows where the field has the same value in both csvs. The result has all the columns of the first csv, followed by the columns of the second csv except the join column. Non-join columns of the second csv must not share names with columns of the first; a collision is rejected so headers stay unique. If a join value shows up more than once, all combinations of rows are in the result. Values are compared exactly: case matters. The source csvs are not modified.
 
     people, _ := simplecsv.ReadCsvFile("people.csv") // columns: ID, Name
     ages, _ := simplecsv.ReadCsvFile("ages.csv")     // columns: ID, Age

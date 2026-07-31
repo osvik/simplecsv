@@ -22,6 +22,12 @@ func copyRows(s SimpleCsv) SimpleCsv {
 	return newCsv
 }
 
+// fail returns an independent copy of s and false, so failure paths never
+// alias the receiver.
+func (s SimpleCsv) fail() (SimpleCsv, bool) {
+	return copyRows(s), false
+}
+
 // GetRow returns a copy of the row rowNumber
 // If rowNumber does not exist, it returns an empty slice and false
 func (s SimpleCsv) GetRow(rowNumber int) ([]string, bool) {
@@ -57,7 +63,7 @@ func (s SimpleCsv) GetRowAsMap(rowNumber int) (map[string]string, bool) {
 // The original csv is not modified
 func (s SimpleCsv) AddRow(rowValue []string) (SimpleCsv, bool) {
 	if len(s) == 0 || len(rowValue) != len(s[0]) {
-		return s, false
+		return s.fail()
 	}
 	newCsv := append(copyRows(s), copyRow(rowValue))
 	return newCsv, true
@@ -80,10 +86,14 @@ func (s SimpleCsv) AddRowFromMap(rowValue map[string]string) (SimpleCsv, bool) {
 
 // SetRow updates a row in the csv and returns a new csv
 // The row is copied, changes to the original slice don't affect the csv
-// The original csv is not modified
+// The original csv is not modified. Setting row 0 to a value with duplicate
+// header names is rejected.
 func (s SimpleCsv) SetRow(rowNumber int, rowValue []string) (SimpleCsv, bool) {
 	if len(s) == 0 || len(rowValue) != len(s[0]) || rowNumber >= len(s) || rowNumber < 0 {
-		return s, false
+		return s.fail()
+	}
+	if rowNumber == 0 && hasDuplicateHeaders(rowValue) {
+		return s.fail()
 	}
 	newCsv := copyRows(s)
 	newCsv[rowNumber] = copyRow(rowValue)
@@ -131,7 +141,8 @@ func (s SimpleCsv) UpdateRowCellsFromMap(rowNumber int, rowValue map[string]stri
 }
 
 // DeleteRow deletes the row and returns a new csv
-// The original csv is not modified
+// The original csv is not modified. Deleting row 0 is allowed only when the
+// promoted row (if any) has unique header names.
 func (s SimpleCsv) DeleteRow(rowNumber int) (SimpleCsv, bool) {
 	if rowNumber >= 0 && rowNumber < len(s) {
 		newCsv := make(SimpleCsv, 0, len(s)-1)
@@ -140,14 +151,18 @@ func (s SimpleCsv) DeleteRow(rowNumber int) (SimpleCsv, bool) {
 				newCsv = append(newCsv, copyRow(row))
 			}
 		}
+		if rowNumber == 0 && len(newCsv) > 0 && hasDuplicateHeaders(newCsv[0]) {
+			return s.fail()
+		}
 		return newCsv, true
 	}
-	return s, false
+	return s.fail()
 }
 
 // FilterRows returns a new csv with copies of the rows where predicate
 // returns true. If header is true, the first row is kept as the header and is
-// not filtered. The original csv is not modified.
+// not filtered. The original csv is not modified. The predicate receives a
+// copy of each row and cannot mutate the source.
 func (s SimpleCsv) FilterRows(predicate func(row []string) bool, header bool) SimpleCsv {
 	newCsv := SimpleCsv{}
 	start := 0
@@ -156,8 +171,9 @@ func (s SimpleCsv) FilterRows(predicate func(row []string) bool, header bool) Si
 		start = 1
 	}
 	for i := start; i < len(s); i++ {
-		if predicate(s[i]) {
-			newCsv = append(newCsv, copyRow(s[i]))
+		row := copyRow(s[i])
+		if predicate(row) {
+			newCsv = append(newCsv, row)
 		}
 	}
 	return newCsv

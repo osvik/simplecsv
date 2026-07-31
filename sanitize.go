@@ -1,10 +1,13 @@
 package simplecsv
 
-// SanitizeFormulas returns a copy of the csv where every cell whose first byte
-// is one of the formula-injection trigger characters =, +, -, @, tab or
-// carriage return is prefixed with a single quote ' (the Excel and
-// LibreOffice Calc convention), so that spreadsheet applications treat the
-// value as text instead of interpreting it as a formula.
+import "unicode/utf8"
+
+// SanitizeFormulas returns a copy of the csv where every cell whose first rune
+// is one of the formula-injection trigger characters =, +, -, @, tab,
+// carriage return, line feed, or the full-width variants ＝, ＋, －, ＠
+// is prefixed with a single quote ' (the Excel and LibreOffice Calc
+// convention), so that spreadsheet applications treat the value as text
+// instead of interpreting it as a formula.
 //
 // This mitigates CSV / formula injection: a cell whose value is, for example,
 // "=cmd|'/c calc'!A1" triggers command execution when the file is opened in a
@@ -40,16 +43,16 @@ func (s SimpleCsv) SanitizeFormulas() SimpleCsv {
 	return out
 }
 
-// sanitizeCellFormulas prefixes cell with a single quote ' when its first byte
-// is a formula-injection trigger. Empty cells are returned unchanged. For
-// multibyte UTF-8 runes the first byte is never one of the ASCII trigger
-// characters, so non-ASCII content is left untouched.
+// sanitizeCellFormulas prefixes cell with a single quote ' when its first rune
+// is a formula-injection trigger. Empty cells are returned unchanged.
 func sanitizeCellFormulas(cell string) string {
 	if cell == "" {
 		return cell
 	}
-	switch cell[0] {
-	case '=', '+', '-', '@', '\t', '\r':
+	r, _ := utf8.DecodeRuneInString(cell)
+	switch r {
+	case '=', '+', '-', '@', '\t', '\r', '\n',
+		'\uFF1D', '\uFF0B', '\uFF0D', '\uFF20':
 		return "'" + cell
 	}
 	return cell

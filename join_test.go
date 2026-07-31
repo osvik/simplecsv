@@ -178,17 +178,23 @@ func TestJoinByFieldCaseMatters(t *testing.T) {
 func TestJoinByFieldHeaderCollision(t *testing.T) {
 	s := SimpleCsv{{"ID", "Name"}, {"1", "Ana"}}
 	other := SimpleCsv{{"ID", "Name"}, {"1", "Ana Again"}}
+	want := SimpleCsv{{"ID", "Name"}, {"1", "Ana"}}
 
 	joined, ok := s.JoinByField(other, "ID")
-	if !ok {
-		t.Fatalf("JoinByField() ok = false, want true")
-	}
-	want := SimpleCsv{
-		{"ID", "Name", "Name"},
-		{"1", "Ana", "Ana Again"},
+	if ok {
+		t.Fatalf("JoinByField() ok = true, want false for colliding non-join headers")
 	}
 	if !reflect.DeepEqual(joined, want) {
-		t.Errorf("JoinByField() = %v, want %v", joined, want)
+		t.Errorf("JoinByField() = %v, want unchanged %v", joined, want)
+	}
+	joined[0][0] = "CHANGED"
+	if s[0][0] != "ID" {
+		t.Errorf("mutating failed join result changed source: %v", s)
+	}
+
+	_, ok = s.LeftJoinByField(other, "ID")
+	if ok {
+		t.Fatalf("LeftJoinByField() ok = true, want false for colliding non-join headers")
 	}
 }
 

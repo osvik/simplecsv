@@ -297,6 +297,29 @@ func TestSortByColumn(t *testing.T) {
 	}
 }
 
+func TestSortByFieldMixedTypes(t *testing.T) {
+	s := SimpleCsv{{"Value"}, {"9"}, {"10x"}, {"2"}}
+	got, ok := s.SortByField("Value", true)
+	if !ok {
+		t.Fatalf("SortByField() ok = false, want true")
+	}
+	want := SimpleCsv{{"Value"}, {"2"}, {"9"}, {"10x"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("SortByField() mixed = %v, want %v", got, want)
+	}
+
+	s2 := SimpleCsv{{"Value"}, {"NaN"}, {"1"}, {"Inf"}, {"2"}, {"-Inf"}}
+	got2, ok := s2.SortByField("Value", true)
+	if !ok {
+		t.Fatalf("SortByField() ok = false, want true")
+	}
+	// finite numerics first, then non-finite/text lexicographically
+	want2 := SimpleCsv{{"Value"}, {"1"}, {"2"}, {"-Inf"}, {"Inf"}, {"NaN"}}
+	if !reflect.DeepEqual(got2, want2) {
+		t.Errorf("SortByField() non-finite = %v, want %v", got2, want2)
+	}
+}
+
 func TestSortIndex(t *testing.T) {
 	index := []int{5, 1, 3}
 	got := SortIndex(index)
@@ -332,6 +355,28 @@ func TestFilterRows(t *testing.T) {
 	none := s.FilterRows(func(row []string) bool { return false }, true)
 	if len(none) != 1 {
 		t.Errorf("FilterRows() = %v, want only the header row", none)
+	}
+}
+
+func TestFilterRowsPredicateCannotMutateSource(t *testing.T) {
+	s := SimpleCsv{{"A"}, {"1"}, {"2"}}
+	want := SimpleCsv{{"A"}, {"1"}, {"2"}}
+	s.FilterRows(func(row []string) bool {
+		row[0] = "changed"
+		return false
+	}, true)
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("rejecting predicate mutated source: %v", s)
+	}
+	got := s.FilterRows(func(row []string) bool {
+		row[0] = "changed"
+		return true
+	}, true)
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("accepting predicate mutated source: %v", s)
+	}
+	if got[1][0] != "changed" {
+		t.Errorf("FilterRows result cell = %q, want changed", got[1][0])
 	}
 }
 

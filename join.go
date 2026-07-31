@@ -11,11 +11,12 @@ package simplecsv
 // result.
 //
 // The result headers are the headers of s followed by the headers of other
-// excluding the join column. If a header of other has the same name as a
-// header of s, both columns are kept.
+// excluding the join column. Non-join columns of other must not share names
+// with columns of s; a collision is rejected so header names stay unique.
 //
-// If fieldName does not exist in one of the csvs it returns s and false.
-// The source csvs are not modified and the result shares no rows with them.
+// If fieldName does not exist in one of the csvs, or if the result would have
+// duplicate headers, it returns a copy of s and false. The source csvs are not
+// modified and the result shares no rows with them.
 func (s SimpleCsv) JoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
 	return s.joinByField(other, fieldName, false)
 }
@@ -33,7 +34,12 @@ func (s SimpleCsv) joinByField(other SimpleCsv, fieldName string, keepUnmatched 
 	sPosition := s.GetHeaderPosition(fieldName)
 	otherPosition := other.GetHeaderPosition(fieldName)
 	if sPosition == -1 || otherPosition == -1 {
-		return s, false
+		return s.fail()
+	}
+
+	headers := joinHeaders(s[0], other[0], otherPosition)
+	if hasDuplicateHeaders(headers) {
+		return s.fail()
 	}
 
 	// Index the rows of other by join value once, so each row of s is
@@ -44,7 +50,7 @@ func (s SimpleCsv) joinByField(other SimpleCsv, fieldName string, keepUnmatched 
 		otherIndex[key] = append(otherIndex[key], i)
 	}
 
-	joined := SimpleCsv{joinHeaders(s[0], other[0], otherPosition)}
+	joined := SimpleCsv{headers}
 	for i := 1; i < len(s); i++ {
 		matches := otherIndex[joinCell(s[i], sPosition)]
 		if len(matches) == 0 && keepUnmatched {

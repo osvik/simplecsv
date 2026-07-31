@@ -1,10 +1,11 @@
 package simplecsv
 
 // AddEmptyColumn adds an empty column at the end of the csv and returns a
-// new csv. The original csv is not modified
+// new csv. The original csv is not modified. columnName must not already
+// exist as a header.
 func (s SimpleCsv) AddEmptyColumn(columnName string) (SimpleCsv, bool) {
-	if len(s) == 0 {
-		return s, false
+	if len(s) == 0 || s.GetHeaderPosition(columnName) != -1 {
+		return s.fail()
 	}
 
 	newCsv := make(SimpleCsv, len(s))
@@ -23,7 +24,7 @@ func (s SimpleCsv) AddEmptyColumn(columnName string) (SimpleCsv, bool) {
 // The original csv is not modified
 func (s SimpleCsv) RemoveColumn(columnPosition int) (SimpleCsv, bool) {
 	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
-		return s, false
+		return s.fail()
 	}
 
 	newCsv := make(SimpleCsv, len(s))

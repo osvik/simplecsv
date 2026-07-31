@@ -42,6 +42,29 @@ func TestSanitizeFormulasCarriageReturn(t *testing.T) {
 	}
 }
 
+func TestSanitizeFormulasLineFeedAndFullWidth(t *testing.T) {
+	s := SimpleCsv{
+		{"A"},
+		{"\n=1+1"},
+		{"\uFF1D1+1"},
+		{"\uFF0B1"},
+		{"\uFF0D1"},
+		{"\uFF20x"},
+	}
+	got := s.SanitizeFormulas()
+	want := SimpleCsv{
+		{"A"},
+		{"'\n=1+1"},
+		{"'\uFF1D1+1"},
+		{"'\uFF0B1"},
+		{"'\uFF0D1"},
+		{"'\uFF20x"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("SanitizeFormulas() = %v, want %v", got, want)
+	}
+}
+
 func TestSanitizeFormulasEmptyAndSafe(t *testing.T) {
 	// Empty and safe cells are returned unchanged, including non-ASCII content
 	// whose first byte is never one of the ASCII trigger characters.

@@ -1,6 +1,7 @@
 package simplecsv
 
 import (
+	"math"
 	"sort"
 	"strconv"
 )
@@ -13,28 +14,46 @@ func SortIndex(index []int) []int {
 	return sorted
 }
 
-// cellLess compares two cell values. If both values are numbers they are
-// compared as numbers, otherwise they are compared as strings.
-func cellLess(a, b string) bool {
-	fa, errA := strconv.ParseFloat(a, 64)
-	fb, errB := strconv.ParseFloat(b, 64)
-	if errA == nil && errB == nil {
-		return fa < fb
+// cellKey classifies a cell for sorting. Finite floats are numeric; parse
+// failures and non-finite values (NaN, Inf) are text.
+type cellKey struct {
+	isNum bool
+	f     float64
+	s     string
+}
+
+func classifyCell(s string) cellKey {
+	f, err := strconv.ParseFloat(s, 64)
+	if err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+		return cellKey{isNum: true, f: f, s: s}
 	}
-	return a < b
+	return cellKey{isNum: false, s: s}
+}
+
+// cellLess compares two classified cells with a total order: finite numerics
+// first (by float value), then non-numerics (by string).
+func cellLess(a, b cellKey) bool {
+	if a.isNum != b.isNum {
+		return a.isNum
+	}
+	if a.isNum {
+		return a.f < b.f
+	}
+	return a.s < b.s
 }
 
 // sortRows sorts the rows by the column position. Rows shorter than
 // columnPosition are compared as if the cell was an empty string.
 func sortRows(rows SimpleCsv, columnPosition int, ascending bool) {
+	cellAt := func(row []string) cellKey {
+		a := ""
+		if columnPosition < len(row) {
+			a = row[columnPosition]
+		}
+		return classifyCell(a)
+	}
 	sort.SliceStable(rows, func(i, j int) bool {
-		a, b := "", ""
-		if columnPosition < len(rows[i]) {
-			a = rows[i][columnPosition]
-		}
-		if columnPosition < len(rows[j]) {
-			b = rows[j][columnPosition]
-		}
+		a, b := cellAt(rows[i]), cellAt(rows[j])
 		if ascending {
 			return cellLess(a, b)
 		}
@@ -46,11 +65,13 @@ func sortRows(rows SimpleCsv, columnPosition int, ascending bool) {
 // and returns a new sorted csv. The original csv is not modified, and later
 // changes to the sorted csv do not affect it.
 // All rows are sorted, including the header row (row 0), unlike SortByField.
-// Numbers are sorted numerically, other values as strings. The sort is stable.
-// If the column position is not valid it returns the csv unchanged and false.
+// Finite numbers are sorted numerically among themselves and appear before
+// non-numeric values (including NaN and Inf), which are sorted as strings.
+// The sort is stable. If the column position is not valid it returns a copy
+// of the csv and false.
 func (s SimpleCsv) SortByColumn(columnPosition int, ascending bool) (SimpleCsv, bool) {
 	if len(s) == 0 || columnPosition < 0 || columnPosition >= len(s[0]) {
-		return s, false
+		return s.fail()
 	}
 	sorted := copyRows(s)
 	sortRows(sorted, columnPosition, ascending)
@@ -60,12 +81,14 @@ func (s SimpleCsv) SortByColumn(columnPosition int, ascending bool) (SimpleCsv, 
 // SortByField sorts the csv by the column with the name columnName and
 // returns a new sorted csv. The header row stays at the top and the original
 // csv is not modified, and later changes to the sorted csv do not affect it.
-// Numbers are sorted numerically, other values as strings. The sort is stable.
-// If the column name does not exist it returns the csv unchanged and false.
+// Finite numbers are sorted numerically among themselves and appear before
+// non-numeric values (including NaN and Inf), which are sorted as strings.
+// The sort is stable. If the column name does not exist it returns a copy of
+// the csv and false.
 func (s SimpleCsv) SortByField(columnName string, ascending bool) (SimpleCsv, bool) {
 	columnPosition := s.GetHeaderPosition(columnName)
 	if columnPosition == -1 || len(s) == 0 {
-		return s, false
+		return s.fail()
 	}
 	sorted := make(SimpleCsv, 0, len(s))
 	sorted = append(sorted, copyRow(s[0]))

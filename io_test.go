@@ -1,6 +1,8 @@
 package simplecsv
 
 import (
+	"bytes"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -23,6 +25,14 @@ func TestCreateEmptyCsv(t *testing.T) {
 		},
 		{name: "CreateEmptyCsvDuplicateHeaders",
 			args:    args{columnNames: []string{"Ann", "Ban", "Ann"}},
+			wantErr: true,
+		},
+		{name: "CreateEmptyCsvNoHeaders",
+			args:    args{columnNames: []string{}},
+			wantErr: true,
+		},
+		{name: "CreateEmptyCsvNilHeaders",
+			args:    args{columnNames: nil},
 			wantErr: true,
 		},
 	}
@@ -136,6 +146,39 @@ func TestReadCsvLimit(t *testing.T) {
 	}
 	if _, err := ReadCsvLimit(strings.NewReader(input), ',', 0, -1); err == nil {
 		t.Errorf("ReadCsvLimit() expected an error for a negative byte limit")
+	}
+}
+
+func TestWriteToInvalidDelimiter(t *testing.T) {
+	s := SimpleCsv{{"A"}, {"1"}}
+	for _, delim := range []rune{'"', '\n', '\r'} {
+		var out bytes.Buffer
+		err := s.WriteTo(&out, delim)
+		if err == nil {
+			t.Errorf("WriteTo(delim=%q) err = nil, want error", delim)
+		}
+		if out.Len() != 0 {
+			t.Errorf("WriteTo(delim=%q) wrote %q, want empty", delim, out.String())
+		}
+	}
+}
+
+func TestWriteCsvFileCommaInvalidDelimiterLeavesFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "out.csv")
+	const original = "keep-me\n"
+	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+	err := (SimpleCsv{{"A"}, {"1"}}).WriteCsvFileComma(path, '"')
+	if err == nil {
+		t.Fatalf("WriteCsvFileComma() err = nil, want error")
+	}
+	data, rerr := os.ReadFile(path)
+	if rerr != nil {
+		t.Fatalf("ReadFile: %v", rerr)
+	}
+	if string(data) != original {
+		t.Errorf("destination = %q, want unchanged %q", data, original)
 	}
 }
 

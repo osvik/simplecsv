@@ -5,18 +5,15 @@ package simplecsv
 // If header is true, the header row is always the first row of the result,
 // so including 0 in rowsIndex duplicates the header row in the result
 func (s SimpleCsv) OnlyThisRows(rowsIndex []int, header bool) (SimpleCsv, bool) {
-	ok := true
-
 	lengthS := len(s)
 	for _, v := range rowsIndex {
 		if v < 0 || v >= lengthS {
-			ok = false
-			return s, ok
+			return s.fail()
 		}
 	}
 
 	newCsv := SimpleCsv{}
-	if header == true {
+	if header {
 		headers := s.GetHeaders()
 		newCsv = append(newCsv, headers)
 	}
@@ -26,17 +23,17 @@ func (s SimpleCsv) OnlyThisRows(rowsIndex []int, header bool) (SimpleCsv, bool) 
 		rowToAdd, _ = s.GetRow(g)
 		newCsv = append(newCsv, rowToAdd)
 	}
-	return newCsv, ok
+	return newCsv, true
 }
 
-// OnlyThisFields returns a simplecsv with the fields
+// OnlyThisFields returns a simplecsv with the fields. At least one field name
+// is required (empty or nil fields is rejected).
 func (s SimpleCsv) OnlyThisFields(fields []string) (SimpleCsv, bool) {
-
 	positions := s.headerIndex()
 
 	newCsv, err := CreateEmptyCsv(fields)
 	if err != nil {
-		return s, false
+		return s.fail()
 	}
 
 	for i := 1; i < len(s); i++ {
@@ -50,7 +47,6 @@ func (s SimpleCsv) OnlyThisFields(fields []string) (SimpleCsv, bool) {
 			}
 		}
 		newCsv, _ = newCsv.AddRow(row)
-
 	}
 
 	return newCsv, true
