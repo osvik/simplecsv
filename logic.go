@@ -75,7 +75,9 @@ func NotIndex(index []int, min, max int) []int {
 	}
 
 	for _, v := range index {
-		counter[v] = true
+		if v >= min && v <= max {
+			counter[v] = true
+		}
 	}
 
 	negativeIndex := []int{}

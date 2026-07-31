@@ -229,6 +229,14 @@ func TestNotIndex(t *testing.T) {
 				max:   3,
 			},
 		},
+		{name: "Out-of-range indexes are ignored",
+			want: []int{2, 4, 6},
+			args: args{
+				index: []int{-1, 1, 3, 5, 7, 8},
+				min:   1,
+				max:   7,
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
