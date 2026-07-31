@@ -33,11 +33,9 @@ func (s SimpleCsv) SetCell(column int, row int, value string) (SimpleCsv, bool) 
 
 // SetCellByField changes the value of a cell with a specific column
 func (s SimpleCsv) SetCellByField(columnName string, row int, value string) (SimpleCsv, bool) {
-	var changed bool
-	if s.GetHeaderPosition(columnName) == -1 {
+	columnPosition := s.GetHeaderPosition(columnName)
+	if columnPosition == -1 {
 		return s, false
 	}
-	columnPosition := s.GetHeaderPosition(columnName)
-	s, changed = s.SetCell(columnPosition, row, value)
-	return s, changed
+	return s.SetCell(columnPosition, row, value)
 }
