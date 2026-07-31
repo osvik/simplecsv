@@ -19,6 +19,8 @@ Some notes:
 
 - all rows have the same number of cells as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and Write methods that add or set rows reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps AddRow, SetRow, the *FromMap functions, joins, OnlyThisFields, etc. consistent.
 
+- ReadCsv, ReadCsvFile, ReadCsvFileE and ReadCsvFileComma read the whole input into memory. Use ReadCsvLimit with positive record and byte limits for large or attacker-controlled input.
+
 - find and match (FindInColumn, FindInField, MatchInColumn, MatchInField) are case-insensitive by default: Foo = foo = FOO. Use the *CaseSensitive variants (FindInColumnCaseSensitive, FindInFieldCaseSensitive, MatchInColumnCaseSensitive, MatchInFieldCaseSensitive) when case matters.
 
 - CSV / formula injection: values that begin with =, +, -, @, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The Write* functions write values verbatim and so do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call SanitizeFormulas first to prefix those cells with a single quote '; callers that do not want their bytes changed should not call it.
@@ -82,6 +84,22 @@ ERRORS
 
     x, err = simplecsv.ReadCsvFileE("my1file.csv")
     err := u.WriteCsvFileE("my2file.csv")
+
+`ReadCsv` and the file-reading wrappers read the whole input into memory. For
+large or attacker-controlled input, `ReadCsvLimit` reads one record at a time
+and rejects input over the configured limits. `maxRecords` includes the header
+row, `maxBytes` limits input bytes, zero disables the corresponding limit, and
+negative limits are rejected:
+
+    file, err := os.Open("large.csv")
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer file.Close()
+    x, err := simplecsv.ReadCsvLimit(file, ',', 10000, 10*1024*1024)
+    if err != nil {
+        log.Fatal(err)
+    }
 
 DELIMITERS, READERS AND WRITERS
 

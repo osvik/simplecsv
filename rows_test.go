@@ -111,7 +111,7 @@ func TestSimpleCsv_GetRowAsMap(t *testing.T) {
 			},
 		},
 		{name: "GetRowAsMap2",
-			want:  map[string]string{"": ""},
+			want:  nil,
 			want1: false,
 			s: SimpleCsv{
 				{"Ann", "Ban", "Cann"},
@@ -122,7 +122,7 @@ func TestSimpleCsv_GetRowAsMap(t *testing.T) {
 			},
 		},
 		{name: "GetRowAsMap3",
-			want:  map[string]string{"": ""},
+			want:  nil,
 			want1: false,
 			s: SimpleCsv{
 				{"Ann", "Ban", "Cann"},

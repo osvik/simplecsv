@@ -2,6 +2,7 @@ package simplecsv
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -94,6 +95,46 @@ func TestReadCsvFile(t *testing.T) {
 				t.Errorf("ReadCsvFile() got1 = %v, want %v", got1, tt.want1)
 			}
 		})
+	}
+}
+
+func TestReadCsvLimit(t *testing.T) {
+	input := "A,B\n1,2\n3,4\n"
+	want := SimpleCsv{{"A", "B"}, {"1", "2"}, {"3", "4"}}
+
+	got, err := ReadCsvLimit(strings.NewReader(input), ',', 3, int64(len(input)))
+	if err != nil {
+		t.Fatalf("ReadCsvLimit() unexpected error = %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadCsvLimit() = %v, want %v", got, want)
+	}
+
+	if got, err := ReadCsvLimit(strings.NewReader(input), ',', 2, int64(len(input))); err == nil {
+		t.Errorf("ReadCsvLimit() csv = %v, want a record-limit error", got)
+	} else if got != nil {
+		t.Errorf("ReadCsvLimit() csv = %v, want nil on a record-limit error", got)
+	}
+
+	if got, err := ReadCsvLimit(strings.NewReader(input), ',', 3, int64(len(input)-1)); err == nil {
+		t.Errorf("ReadCsvLimit() csv = %v, want a byte-limit error", got)
+	} else if got != nil {
+		t.Errorf("ReadCsvLimit() csv = %v, want nil on a byte-limit error", got)
+	}
+
+	got, err = ReadCsvLimit(strings.NewReader(input), ',', 0, 0)
+	if err != nil {
+		t.Fatalf("ReadCsvLimit() with disabled limits unexpected error = %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadCsvLimit() with disabled limits = %v, want %v", got, want)
+	}
+
+	if _, err := ReadCsvLimit(strings.NewReader(input), ',', -1, 0); err == nil {
+		t.Errorf("ReadCsvLimit() expected an error for a negative record limit")
+	}
+	if _, err := ReadCsvLimit(strings.NewReader(input), ',', 0, -1); err == nil {
+		t.Errorf("ReadCsvLimit() expected an error for a negative byte limit")
 	}
 }
 

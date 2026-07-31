@@ -57,6 +57,7 @@ func ReadCsvFileComma(filename string, comma rune) (SimpleCsv, error) {
 
 // ReadCsv reads all the records from r using comma as the field separator
 // and returns a SimpleCsv or an error.
+// The entire input is read into memory; use ReadCsvLimit for bounded reads.
 //
 // The first record is treated as the header row. Header names must be unique,
 // like database columns: a file with duplicate headers in the first row is
@@ -81,6 +82,102 @@ func ReadCsv(r io.Reader, comma rune) (SimpleCsv, error) {
 		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", allRecords[0])
 	}
 	return allRecords, nil
+}
+
+// ReadCsvLimit reads records from r using comma as the field separator and
+// returns a SimpleCsv or an error. maxRecords is the maximum number of CSV
+// records, including the header row, and maxBytes is the maximum number of
+// input bytes passed to the CSV parser. A zero limit disables that limit;
+// negative limits are rejected. If a limit is exceeded, the returned csv is
+// nil.
+//
+// Unlike ReadCsv, this function does not use csv.Reader.ReadAll. Use positive
+// limits when reading input that may be large or attacker-controlled.
+func ReadCsvLimit(r io.Reader, comma rune, maxRecords, maxBytes int64) (SimpleCsv, error) {
+	if maxRecords < 0 || maxBytes < 0 {
+		return nil, fmt.Errorf("simplecsv: read limits must not be negative")
+	}
+
+	input := io.Reader(r)
+	var byteLimit *io.LimitedReader
+	if maxBytes > 0 {
+		byteLimit = &io.LimitedReader{R: r, N: maxBytes}
+		input = byteLimit
+	}
+
+	reader := csv.NewReader(input)
+	reader.Comma = comma
+	// Keep the same uniform-width invariant as ReadCsv.
+	reader.FieldsPerRecord = 0
+
+	records := make(SimpleCsv, 0)
+	for {
+		if maxRecords > 0 && int64(len(records)) >= maxRecords {
+			_, err := reader.Read()
+			if err == nil {
+				return nil, fmt.Errorf("simplecsv: csv exceeds maximum of %d records", maxRecords)
+			}
+			if err == io.EOF {
+				if exceeded, limitErr := csvByteLimitStatus(byteLimit, r); limitErr != nil {
+					return nil, limitErr
+				} else if exceeded {
+					return nil, fmt.Errorf("simplecsv: csv exceeds maximum of %d bytes", maxBytes)
+				}
+				break
+			}
+			if exceeded, limitErr := csvByteLimitStatus(byteLimit, r); limitErr != nil {
+				return nil, limitErr
+			} else if exceeded {
+				return nil, fmt.Errorf("simplecsv: csv exceeds maximum of %d bytes", maxBytes)
+			}
+			return nil, fmt.Errorf("simplecsv: cannot parse csv: %w", err)
+		}
+
+		record, err := reader.Read()
+		if err == io.EOF {
+			if exceeded, limitErr := csvByteLimitStatus(byteLimit, r); limitErr != nil {
+				return nil, limitErr
+			} else if exceeded {
+				return nil, fmt.Errorf("simplecsv: csv exceeds maximum of %d bytes", maxBytes)
+			}
+			break
+		}
+		if err != nil {
+			if exceeded, limitErr := csvByteLimitStatus(byteLimit, r); limitErr != nil {
+				return nil, limitErr
+			} else if exceeded {
+				return nil, fmt.Errorf("simplecsv: csv exceeds maximum of %d bytes", maxBytes)
+			}
+			return nil, fmt.Errorf("simplecsv: cannot parse csv: %w", err)
+		}
+		records = append(records, record)
+	}
+
+	if len(records) == 0 {
+		return records, nil
+	}
+	if hasDuplicateHeaders(records[0]) {
+		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", records[0])
+	}
+	return records, nil
+}
+
+// csvByteLimitStatus checks whether the limited reader stopped at its byte
+// limit rather than because the source reached EOF. The one-byte probe is
+// necessary because io.LimitedReader cannot distinguish those cases itself.
+func csvByteLimitStatus(limit *io.LimitedReader, source io.Reader) (bool, error) {
+	if limit == nil || limit.N > 0 {
+		return false, nil
+	}
+	var probe [1]byte
+	n, err := source.Read(probe[:])
+	if n > 0 {
+		return true, nil
+	}
+	if err == nil || err == io.EOF {
+		return false, nil
+	}
+	return false, fmt.Errorf("simplecsv: cannot read csv: %w", err)
 }
 
 // WriteCsvFile writes the SimpleCsv to a file.

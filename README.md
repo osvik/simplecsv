@@ -10,6 +10,7 @@ The **Go** package **simplecsv** is a simple mini-library to handle **csv** file
 * methods that return a csv **never modify the original csv** and share no data with it: the returned csv is an independent copy. Get methods like `GetRow` and `GetHeaders` return copies
 * header names (the first row) must be **unique**, like database columns. Reading a file whose header row has duplicate names, creating a csv with duplicate headers, or renaming a header to a name that already exists is rejected. This guarantees name-based lookups (`GetCellByField`, `FindInField`, `SortByField`, `GetRowAsMap`, the `*FromMap` functions, etc.) address exactly one column.
 * all rows have the **same number of cells** as the header row (uniform row width). Reading a ragged file (rows with more or fewer fields than the header row) is rejected with an error, and `AddRow` / `SetRow` reject a row whose length is not the header width. This makes "the number of columns" unambiguous and keeps row operations consistent.
+* `ReadCsv`, `ReadCsvFile`, `ReadCsvFileE` and `ReadCsvFileComma` read the **whole input into memory**. For large or attacker-controlled input, use `ReadCsvLimit` with positive record and byte limits.
 * find and match (`FindInColumn`, `FindInField`, `MatchInColumn`, `MatchInField`) are **case-insensitive** by default: `Foo = foo = FOO`. Use the `*CaseSensitive` variants (`FindInColumnCaseSensitive`, `FindInFieldCaseSensitive`, `MatchInColumnCaseSensitive`, `MatchInFieldCaseSensitive`) when case matters.
 * CSV / formula injection: values that begin with `=`, `+`, `-`, `@`, a tab or a carriage return are interpreted as formulas by spreadsheet applications (Excel, LibreOffice Calc, Google Sheets). The `Write*` functions write values **verbatim** and do not neutralize such values, because escaping changes data. When the csv may contain attacker-controlled data (exported logs, form input, scraped content) and may be opened in a spreadsheet, call `SanitizeFormulas` first to prefix those cells with a single quote `'`. Do not open untrusted CSVs in a spreadsheet without sanitization. Callers that do not want their bytes changed should not call it.
 * writes are **atomic** and **not world-readable**: `WriteCsvFile` / `WriteCsvFileE` / `WriteCsvFileComma` write the csv to a temporary file in the same directory as the destination and then rename it over the destination, so a failed or interrupted write cannot truncate or corrupt the destination. The file (new or overwritten) ends up with mode `0600` (owner-readable only); callers that need different permissions can `os.Chmod` the result. Because the destination is replaced with `os.Rename` rather than opened, a symlink planted at the destination is replaced instead of followed.
@@ -90,6 +91,24 @@ if err != nil {
 
 ```go
 err := u.WriteCsvFileE("my2file.csv")
+```
+
+`ReadCsv` and the file-reading wrappers read the whole input into memory. For
+large or attacker-controlled input, `ReadCsvLimit` reads one record at a time
+and rejects input over the configured limits. `maxRecords` includes the header
+row, `maxBytes` limits input bytes, zero disables the corresponding limit, and
+negative limits are rejected:
+
+```go
+file, err := os.Open("large.csv")
+if err != nil {
+	log.Fatal(err)
+}
+defer file.Close()
+x, err := simplecsv.ReadCsvLimit(file, ',', 10000, 10*1024*1024)
+if err != nil {
+	log.Fatal(err)
+}
 ```
 
 #### Delimiters, readers and writers

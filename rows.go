@@ -32,24 +32,24 @@ func (s SimpleCsv) GetRow(rowNumber int) ([]string, bool) {
 }
 
 // GetRowAsMap returns the row as a map
-// If the row does not exist, returns second value as false
+// If the row does not exist, returns nil and false
 // If the row is shorter than the headers, missing cells are empty strings
 func (s SimpleCsv) GetRowAsMap(rowNumber int) (map[string]string, bool) {
-	RowAsMap := make(map[string]string)
-	if rowNumber >= 0 && rowNumber < len(s) {
-		headers := s.GetHeaders()
-
-		for k, v := range headers {
-			if k < len(s[rowNumber]) {
-				RowAsMap[v] = s[rowNumber][k]
-			} else {
-				RowAsMap[v] = ""
-			}
-		}
-		return RowAsMap, true
+	if rowNumber < 0 || rowNumber >= len(s) {
+		return nil, false
 	}
-	RowAsMap = map[string]string{"": ""}
-	return RowAsMap, false
+
+	RowAsMap := make(map[string]string)
+	headers := s.GetHeaders()
+
+	for k, v := range headers {
+		if k < len(s[rowNumber]) {
+			RowAsMap[v] = s[rowNumber][k]
+		} else {
+			RowAsMap[v] = ""
+		}
+	}
+	return RowAsMap, true
 }
 
 // AddRow adds a row at the end of the csv and returns a new csv
