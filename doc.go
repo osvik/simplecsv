@@ -343,7 +343,9 @@ Indexes are slices of row numbers (integers between 0 or 1 and the length of the
 
 OR
 
-The `OrIndex` function can be used in 2 or more operands:
+The `OrIndex` function accepts any number of operands. With no operands it
+returns an empty slice; with one operand it returns a sorted, de-duplicated
+copy. With 2 or more operands it returns their union:
 
     var w []int
     w = simplecsv.OrIndex(a, b)
@@ -351,7 +353,9 @@ The `OrIndex` function can be used in 2 or more operands:
 
 AND
 
-The `AndIndex` function can be used in 2 or more operands:
+The `AndIndex` function accepts any number of operands. With no operands it
+returns an empty slice; with one operand it returns a sorted, de-duplicated
+copy. With 2 or more operands it returns their intersection:
 
     var p []int
     p = simplecsv.AndIndex(a, b)

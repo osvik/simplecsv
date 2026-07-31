@@ -33,7 +33,8 @@ func showsMoreThanTimes(valuesMap map[int]int, min int) []int {
 }
 
 // OrIndex operates an OR operator in the indexes
-// The result is sorted in ascending order
+// With no operands it returns an empty slice; with one operand it returns a
+// sorted, de-duplicated copy. The result is sorted in ascending order.
 func OrIndex(indexes ...[]int) []int {
 	minTimes := 1
 	base := [][]int{}
@@ -48,6 +49,8 @@ func OrIndex(indexes ...[]int) []int {
 // AndIndex operates an AND operator in the indexes: it returns the values
 // present in every index, treating each index as a set (duplicates inside
 // one index do not count as presence in the others)
+// With no operands it returns an empty slice; with one operand it returns a
+// sorted, de-duplicated copy.
 // The result is sorted in ascending order
 func AndIndex(indexes ...[]int) []int {
 	minTimes := len(indexes)

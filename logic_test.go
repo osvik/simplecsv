@@ -179,6 +179,21 @@ func TestAndIndex(t *testing.T) {
 	}
 }
 
+func TestIndexFunctionsWithFewerThanTwoOperands(t *testing.T) {
+	if got := OrIndex(); !reflect.DeepEqual(got, []int{}) {
+		t.Errorf("OrIndex() = %v, want []", got)
+	}
+	if got := OrIndex([]int{3, 1, 3}); !reflect.DeepEqual(got, []int{1, 3}) {
+		t.Errorf("OrIndex(single operand) = %v, want [1 3]", got)
+	}
+	if got := AndIndex(); !reflect.DeepEqual(got, []int{}) {
+		t.Errorf("AndIndex() = %v, want []", got)
+	}
+	if got := AndIndex([]int{3, 1, 3}); !reflect.DeepEqual(got, []int{1, 3}) {
+		t.Errorf("AndIndex(single operand) = %v, want [1 3]", got)
+	}
+}
+
 func TestNotIndex(t *testing.T) {
 	type args struct {
 		index []int
