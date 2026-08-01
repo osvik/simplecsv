@@ -276,6 +276,58 @@ var wasRemoved bool
 x, wasRemoved = x.RemoveColumnByName("Gender")
 ```
 
+#### Get
+
+Get a copy of all the data cells of a column, skipping the header cell. The returned slice is a copy: changes to it don't affect the csv. `columnExists` is false if the csv is empty or the column position is not valid:
+
+```go
+columnCells, columnExists := x.GetColumn(1)
+```
+
+The same by column name:
+
+```go
+columnCells, fieldExists := x.GetColumnByField("Age")
+```
+
+`fieldExists` is false if the field does not exist.
+
+#### Set
+
+Replace the data cells of a column with a slice. The slice must have the same length as the number of data rows (the csv length minus the header row), because every data row must keep exactly one cell in the column. The header cell is not modified:
+
+```go
+var wasSet bool
+x, wasSet = x.SetColumn(1, []string{"24", "62", "45"})
+```
+
+The same by column name:
+
+```go
+var wasSet bool
+x, wasSet = x.SetColumnByField("Age", []string{"24", "62", "45"})
+```
+
+#### Map
+
+`MapColumnByField` transforms the data cells of a column with a function. The function receives the cell value and the csv row index (1 for the first data row); the header cell is not transformed. The original csv is not modified:
+
+```go
+var wasMapped bool
+x, wasMapped = x.MapColumnByField("Name", func(value string, row int) string {
+	return strings.ToUpper(value)
+})
+```
+
+#### Fill
+
+`FillColumnByField` sets every data cell of a column to the same value. Useful for constants and defaults:
+
+```go
+var wasFilled bool
+x, wasFilled = x.FillColumnByField("Source", "import")
+```
+
 ### Cells
 
 #### Get
@@ -307,6 +359,26 @@ The same, using the column name instead of the column position:
 var wasChanged bool 
 x, wasChanged = x.SetCellByField("Age", 1, "27")
 ```
+
+#### Replace
+
+`ReplaceInField` replaces the data cells of a column whose value is **exactly equal** to `old` (case-sensitive, whole cell) with `new`. The header cell is not modified. Useful to fix known bad values (`N/A` → empty) or rename codes:
+
+```go
+var wasReplaced bool
+x, wasReplaced = x.ReplaceInField("Status", "N/A", "")
+```
+
+#### Trim
+
+`TrimSpace` removes the surrounding whitespace of every cell, including the header cells, with `strings.TrimSpace`:
+
+```go
+var wasTrimmed bool
+x, wasTrimmed = x.TrimSpace()
+```
+
+`wasTrimmed` is false if trimming makes two header names equal: header names must stay unique.
 
 ### Find
 

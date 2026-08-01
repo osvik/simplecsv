@@ -224,6 +224,24 @@ The same, using the column name instead of the column position:
 
     x, wasChanged = x.SetCellByField("Age", 1, "27")
 
+REPLACE IN FIELD
+
+Replace the data cells of a column whose value is exactly equal to `old`
+(case-sensitive, whole cell) with `new`. The header cell is not modified.
+Useful to fix known bad values (`N/A` to empty) or rename codes:
+
+    x, wasReplaced = x.ReplaceInField("Status", "N/A", "")
+
+TRIM
+
+Remove the surrounding whitespace of every cell, including the header
+cells, with strings.TrimSpace:
+
+    x, wasTrimmed = x.TrimSpace()
+
+`wasTrimmed` is false if trimming makes two header names equal: header
+names must stay unique.
+
 * COLUMNS *
 
 ADD
@@ -241,6 +259,43 @@ Remove the column at position 1 (second column, because it's zero based):
 Remove a column by name:
 
     x, wasRemoved = x.RemoveColumnByName("Gender")
+
+GET COLUMN VALUES
+
+Get a copy of all the data cells of a column, skipping the header cell.
+The returned slice is a copy: changes to it don't affect the csv.
+`columnExists` is false if the csv is empty or the column position is not
+valid:
+
+    columnCells, columnExists := x.GetColumn(1)
+    columnCells, fieldExists := x.GetColumnByField("Age")
+
+SET COLUMN VALUES
+
+Replace the data cells of a column with a slice. The slice must have the
+same length as the number of data rows (the csv length minus the header
+row), because every data row must keep exactly one cell in the column.
+The header cell is not modified:
+
+    x, wasSet = x.SetColumn(1, []string{"24", "62", "45"})
+    x, wasSet = x.SetColumnByField("Age", []string{"24", "62", "45"})
+
+MAP COLUMN VALUES
+
+Transform the data cells of a column with a function. The function
+receives the cell value and the csv row index (1 for the first data row);
+the header cell is not transformed. The original csv is not modified:
+
+    x, wasMapped = x.MapColumnByField("Name", func(value string, row int) string {
+        return strings.ToUpper(value)
+    })
+
+FILL COLUMN VALUES
+
+Set every data cell of a column to the same value. Useful for constants
+and defaults:
+
+    x, wasFilled = x.FillColumnByField("Source", "import")
 
 * FIND *
 
