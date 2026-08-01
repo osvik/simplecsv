@@ -281,6 +281,27 @@ csv is empty, no fields are given, or a field name does not exist:
     x, wasUnique = x.UniqueByFields("email")
     x, wasUnique = x.UniqueByFields("country", "city")
 
+* DISTINCT AND COUNTS *
+
+`Distinct` returns the distinct values of the data cells of a column, in
+order of first appearance. The header cell is never included and the
+returned slice is a copy:
+
+    values, wasRead := x.Distinct("Country")
+
+`wasRead` is false if the csv is empty or the field name does not exist. A
+csv with only the header row returns an empty slice and true.
+
+`ValueCounts` returns a new csv with the fixed headers `value` and `count`:
+one row per distinct value of the column, in order of first appearance,
+with the number of data rows that have that value, as a decimal string.
+The header cell is never counted and the original csv is not modified:
+
+    counts, wasRead := x.ValueCounts("Country")
+
+`wasRead` is false if the csv is empty or the field name does not exist; in
+that case a copy of the csv is returned.
+
 * CELLS *
 
 GET

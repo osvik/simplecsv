@@ -329,6 +329,24 @@ onePerEmail, wasUnique = x.UniqueByFields("email")
 onePerCountryCity, wasUnique = x.UniqueByFields("country", "city")
 ```
 
+### Distinct and counts
+
+`Distinct` returns the distinct values of a column (data cells only, the header cell is never included), in order of first appearance. The returned slice is a copy:
+
+```go
+countries, wasRead := x.Distinct("Country")
+```
+
+`wasRead` is false if the csv is empty or the field name does not exist. A csv with only the header row returns an empty slice and true.
+
+`ValueCounts` returns a new csv with the fixed headers `value` and `count`: one row per distinct value of the column, in order of first appearance, with the number of data rows that have that value, as a decimal string:
+
+```go
+counts, wasRead := x.ValueCounts("Country")
+```
+
+The original csv is not modified. `wasRead` is false if the csv is empty or the field name does not exist; in that case a copy of the csv is returned.
+
 ### Column
 
 #### Add
