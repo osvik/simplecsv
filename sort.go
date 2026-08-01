@@ -42,6 +42,18 @@ func cellLess(a, b cellKey) bool {
 	return a.s < b.s
 }
 
+// cellEqual reports whether two classified cells compare as equal: the same
+// kind and the same float or string value.
+func cellEqual(a, b cellKey) bool {
+	if a.isNum != b.isNum {
+		return false
+	}
+	if a.isNum {
+		return a.f == b.f
+	}
+	return a.s == b.s
+}
+
 // sortRows sorts the rows by the column position. Rows shorter than
 // columnPosition are compared as if the cell was an empty string.
 func sortRows(rows SimpleCsv, columnPosition int, ascending bool) {
@@ -94,6 +106,64 @@ func (s SimpleCsv) SortByField(columnName string, ascending bool) (SimpleCsv, bo
 	sorted = append(sorted, copyRow(s[0]))
 	body := copyRows(s[1:])
 	sortRows(body, columnPosition, ascending)
+	sorted = append(sorted, body...)
+	return sorted, true
+}
+
+// SortByFields sorts the csv by several columns, one level per field in
+// order, and returns a new sorted csv. The header row stays at the top and
+// the original csv is not modified, and later changes to the sorted csv do
+// not affect it.
+// A later field is only compared when every earlier field compares equal,
+// like ORDER BY in SQL. Each field is sorted according to the corresponding
+// bool in ascending: true for ascending, false for descending. If ascending
+// is empty, every field is sorted ascending; otherwise its length must equal
+// len(fields).
+// Each field uses the same ordering as SortByField: finite numbers are
+// sorted numerically among themselves and appear before non-numeric values
+// (including NaN and Inf), which are sorted as strings. The sort is stable:
+// data rows that compare equal on every field keep their csv order.
+// ok is false if the csv is empty, no fields are given, a field name does
+// not exist, or len(ascending) is neither 0 nor len(fields). On failure a
+// copy of the csv is returned.
+func (s SimpleCsv) SortByFields(fields []string, ascending []bool) (SimpleCsv, bool) {
+	if len(s) == 0 || len(fields) == 0 {
+		return s.fail()
+	}
+	if len(ascending) != 0 && len(ascending) != len(fields) {
+		return s.fail()
+	}
+	positions := make([]int, len(fields))
+	for i, field := range fields {
+		position := s.GetHeaderPosition(field)
+		if position == -1 {
+			return s.fail()
+		}
+		positions[i] = position
+	}
+	cellAt := func(row []string, position int) cellKey {
+		a := ""
+		if position < len(row) {
+			a = row[position]
+		}
+		return classifyCell(a)
+	}
+	sorted := make(SimpleCsv, 0, len(s))
+	sorted = append(sorted, copyRow(s[0]))
+	body := copyRows(s[1:])
+	sort.SliceStable(body, func(i, j int) bool {
+		for k, position := range positions {
+			a, b := cellAt(body[i], position), cellAt(body[j], position)
+			if cellEqual(a, b) {
+				continue
+			}
+			if len(ascending) == 0 || ascending[k] {
+				return cellLess(a, b)
+			}
+			return cellLess(b, a)
+		}
+		return false
+	})
 	sorted = append(sorted, body...)
 	return sorted, true
 }

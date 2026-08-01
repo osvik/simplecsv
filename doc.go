@@ -499,6 +499,23 @@ The same as `SortByField` but using a column position. It sorts all the rows, in
 
     sortedCsv, validColumn := x.SortByColumn(0, true)
 
+SORT BY MULTIPLE FIELDS
+
+Sorts the csv by several columns, one level per field in order, like `ORDER
+BY` in SQL: a later field is only compared when every earlier field compares
+equal. The header row stays at the top and the original csv is not modified.
+Each field uses the same ordering as `SortByField` (finite numbers
+numerically, other values as strings), and the sort is stable. An empty
+`ascending` sorts every field ascending; otherwise it has one bool per field
+(`true` ascending, `false` descending):
+
+    sortedCsv, wereFieldsFound := x.SortByFields([]string{"Country", "City"}, nil)
+    sortedCsv, wereFieldsFound = x.SortByFields([]string{"Country", "City"}, []bool{true, false})
+
+`wereFieldsFound` is false if the csv is empty, no fields are given, a field
+name does not exist, or the length of `ascending` is neither 0 nor the
+number of fields; in that case a copy of the csv is returned.
+
 SORT AN INDEX
 
 `SortIndex` returns a sorted copy of an index:
