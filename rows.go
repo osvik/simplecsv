@@ -138,6 +138,12 @@ func (s SimpleCsv) fail() (SimpleCsv, bool) {
 	return copyRows(s), false
 }
 
+// failE returns an independent copy of s and an error, so failure paths
+// never alias the receiver.
+func (s SimpleCsv) failE(err error) (SimpleCsv, error) {
+	return copyRows(s), err
+}
+
 // GetRow returns a copy of the row rowNumber
 // If rowNumber does not exist, it returns an empty slice and false
 func (s SimpleCsv) GetRow(rowNumber int) ([]string, bool) {

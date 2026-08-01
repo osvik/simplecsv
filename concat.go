@@ -1,5 +1,10 @@
 package simplecsv
 
+import (
+	"errors"
+	"fmt"
+)
+
 // Concat returns a new csv with the data rows of all the csvs stacked
 // vertically: the result header row is the header row of the first
 // non-empty csv, followed by copies of the data rows of every csv in
@@ -9,6 +14,13 @@ package simplecsv
 // data with them. If there is no non-empty csv, or two csvs have different
 // headers, it returns nil and false.
 func Concat(csvs ...SimpleCsv) (SimpleCsv, bool) {
+	result, err := ConcatE(csvs...)
+	return result, err == nil
+}
+
+// ConcatE is like Concat, but it returns an error describing the reason of
+// the failure instead of false. On failure it returns nil.
+func ConcatE(csvs ...SimpleCsv) (SimpleCsv, error) {
 	var headers SimpleCsv
 	first := -1
 	for i, c := range csvs {
@@ -19,21 +31,21 @@ func Concat(csvs ...SimpleCsv) (SimpleCsv, bool) {
 		}
 	}
 	if first == -1 {
-		return nil, false
+		return nil, errors.New("simplecsv: cannot concat: no csv with a header row")
 	}
 	result := SimpleCsv{copyRow(headers[0])}
-	for _, c := range csvs {
+	for i, c := range csvs {
 		if len(c) == 0 {
 			continue
 		}
 		if !headers.sameHeaders(c) {
-			return nil, false
+			return nil, fmt.Errorf("simplecsv: cannot concat: csv at position %d has different headers than the first csv", i)
 		}
-		for i := 1; i < len(c); i++ {
-			result = append(result, copyRow(c[i]))
+		for j := 1; j < len(c); j++ {
+			result = append(result, copyRow(c[j]))
 		}
 	}
-	return result, true
+	return result, nil
 }
 
 // ConcatByName returns a new csv with the data rows of all the csvs stacked
@@ -48,6 +60,13 @@ func Concat(csvs ...SimpleCsv) (SimpleCsv, bool) {
 // has duplicate header names (the result would be ambiguous and break the
 // unique-header invariant), it returns nil and false.
 func ConcatByName(csvs ...SimpleCsv) (SimpleCsv, bool) {
+	result, err := ConcatByNameE(csvs...)
+	return result, err == nil
+}
+
+// ConcatByNameE is like ConcatByName, but it returns an error describing
+// the reason of the failure instead of false. On failure it returns nil.
+func ConcatByNameE(csvs ...SimpleCsv) (SimpleCsv, error) {
 	var headers []string
 	first := -1
 	for i, c := range csvs {
@@ -55,13 +74,13 @@ func ConcatByName(csvs ...SimpleCsv) (SimpleCsv, bool) {
 			continue
 		}
 		if hasDuplicateHeaders(c[0]) {
-			return nil, false
+			return nil, fmt.Errorf("simplecsv: cannot concat by name: csv at position %d has duplicate header names", i)
 		}
 		first = i
 		break
 	}
 	if first == -1 {
-		return nil, false
+		return nil, errors.New("simplecsv: cannot concat by name: no csv with a header row")
 	}
 
 	position := make(map[string]int, len(csvs[first][0]))
@@ -69,12 +88,12 @@ func ConcatByName(csvs ...SimpleCsv) (SimpleCsv, bool) {
 		position[header] = k
 	}
 	headers = copyRow(csvs[first][0])
-	for _, c := range csvs[first+1:] {
+	for i, c := range csvs[first+1:] {
 		if len(c) == 0 {
 			continue
 		}
 		if hasDuplicateHeaders(c[0]) {
-			return nil, false
+			return nil, fmt.Errorf("simplecsv: cannot concat by name: csv at position %d has duplicate header names", first+1+i)
 		}
 		for _, header := range c[0] {
 			if _, exists := position[header]; !exists {
@@ -101,5 +120,5 @@ func ConcatByName(csvs ...SimpleCsv) (SimpleCsv, bool) {
 			result = append(result, row)
 		}
 	}
-	return result, true
+	return result, nil
 }

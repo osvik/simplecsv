@@ -89,6 +89,8 @@ if err != nil {
 }
 ```
 
+The joins, `GroupBy` and `Concat` have their own `E` variants; see [Error variants](#error-variants).
+
 ```go
 err := u.WriteCsvFileE("my2file.csv")
 ```
@@ -816,6 +818,40 @@ merged, wasMerged := customers.MergeColumns(emails)
 ```
 
 `wasMerged` is false if a csv is empty, the row counts differ, or the result headers would collide.
+
+### Error variants
+
+A boolean `ok` tells you that something failed but not *why*: "did the join fail because a field is missing or because the result headers would collide?" The `E` variants of the functions where the reason matters most return an `error` instead, with a message prefixed with `simplecsv:` that describes the problem. The bool-returning functions are unchanged, and the `E` variants return the same csv the bool variants return on failure (an independent copy of the receiver for methods; `nil` for `ConcatE` / `ConcatByNameE`):
+
+```go
+joined, err := people.JoinE(orders, "id", "customer_id")
+if err != nil {
+	log.Fatal(err) // e.g. simplecsv: cannot join: key field "customer_id" not found in the right csv
+}
+```
+
+`LeftJoinE` is the error variant of `LeftJoin`. The join errors say which csv is empty, which key field is missing in which csv, or which right columns would collide with left columns.
+
+`GroupByE` is the error variant of `GroupBy`: it says whether the csv is empty, no keys or aggregations are given, a key appears more than once, a key or aggregation field does not exist, an `As` name is empty or duplicates another key or `As` name, or an aggregation operation is invalid:
+
+```go
+summary, err := sales.GroupByE(
+	[]string{"country"},
+	[]simplecsv.Agg{{Field: "amount", Op: simplecsv.AggSum, As: "total"}},
+)
+if err != nil {
+	log.Fatal(err)
+}
+```
+
+`ConcatE` and `ConcatByNameE` are the error variants of `Concat` and `ConcatByName`: they say whether no csv has a header row, a csv has different headers (`ConcatE`), or a csv has duplicate header names (`ConcatByNameE`):
+
+```go
+combined, err := simplecsv.ConcatE(day1, day2, day3)
+if err != nil {
+	log.Fatal(err)
+}
+```
 
 ### Boolean functions
 

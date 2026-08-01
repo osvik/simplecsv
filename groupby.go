@@ -1,6 +1,8 @@
 package simplecsv
 
 import (
+	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -64,21 +66,35 @@ type Agg struct {
 // duplicates another key or As name, or an aggregation operation is not
 // one of the AggOp constants. On failure a copy of the csv is returned.
 func (s SimpleCsv) GroupBy(keys []string, aggs []Agg) (SimpleCsv, bool) {
-	if len(s) == 0 || len(keys) == 0 || len(aggs) == 0 {
-		return s.fail()
+	result, err := s.GroupByE(keys, aggs)
+	return result, err == nil
+}
+
+// GroupByE is like GroupBy, but it returns an error describing the reason of
+// the failure instead of false. On failure it returns an independent copy of
+// s.
+func (s SimpleCsv) GroupByE(keys []string, aggs []Agg) (SimpleCsv, error) {
+	if len(s) == 0 {
+		return s.failE(errors.New("simplecsv: cannot group: csv is empty"))
+	}
+	if len(keys) == 0 {
+		return s.failE(errors.New("simplecsv: cannot group: at least one key field is required"))
+	}
+	if len(aggs) == 0 {
+		return s.failE(errors.New("simplecsv: cannot group: at least one aggregation is required"))
 	}
 	keyPositions := make([]int, 0, len(keys))
 	headers := make([]string, 0, len(keys)+len(aggs))
 	seen := make(map[string]struct{}, len(keys)+len(aggs))
 	for _, key := range keys {
 		if _, exists := seen[key]; exists {
-			return s.fail()
+			return s.failE(fmt.Errorf("simplecsv: cannot group: key field %q appears more than once", key))
 		}
 		seen[key] = struct{}{}
 		headers = append(headers, key)
 		position := s.GetHeaderPosition(key)
 		if position == -1 {
-			return s.fail()
+			return s.failE(fmt.Errorf("simplecsv: cannot group: key field %q not found in the csv", key))
 		}
 		keyPositions = append(keyPositions, position)
 	}
@@ -88,11 +104,14 @@ func (s SimpleCsv) GroupBy(keys []string, aggs []Agg) (SimpleCsv, bool) {
 	}
 	specs := make([]aggSpec, len(aggs))
 	for i, agg := range aggs {
-		if agg.As == "" || agg.Op < AggCount || agg.Op > AggJoin {
-			return s.fail()
+		if agg.As == "" {
+			return s.failE(fmt.Errorf("simplecsv: cannot group: aggregation %d has an empty As name", i))
+		}
+		if agg.Op < AggCount || agg.Op > AggJoin {
+			return s.failE(fmt.Errorf("simplecsv: cannot group: aggregation %d has an invalid operation", i))
 		}
 		if _, exists := seen[agg.As]; exists {
-			return s.fail()
+			return s.failE(fmt.Errorf("simplecsv: cannot group: aggregation %d As name %q duplicates another key or aggregation", i, agg.As))
 		}
 		seen[agg.As] = struct{}{}
 		headers = append(headers, agg.As)
@@ -100,7 +119,7 @@ func (s SimpleCsv) GroupBy(keys []string, aggs []Agg) (SimpleCsv, bool) {
 		if agg.Op != AggCount {
 			spec.position = s.GetHeaderPosition(agg.Field)
 			if spec.position == -1 {
-				return s.fail()
+				return s.failE(fmt.Errorf("simplecsv: cannot group: aggregation %d field %q not found in the csv", i, agg.Field))
 			}
 		}
 		specs[i] = spec
@@ -139,7 +158,7 @@ func (s SimpleCsv) GroupBy(keys []string, aggs []Agg) (SimpleCsv, bool) {
 		}
 		newCsv = append(newCsv, row)
 	}
-	return newCsv, true
+	return newCsv, nil
 }
 
 // aggAccum accumulates the cells of one aggregation over the rows of one

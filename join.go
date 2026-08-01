@@ -1,5 +1,11 @@
 package simplecsv
 
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
 // JoinByField returns a new csv with the inner join of s and other by the
 // column fieldName, which must exist in both csvs. Only the rows whose join
 // value exists in both csvs are in the result. If the same join value shows
@@ -56,6 +62,19 @@ func (s SimpleCsv) Join(other SimpleCsv, leftField, rightField string) (SimpleCs
 // in the result, with empty strings in the columns of other.
 func (s SimpleCsv) LeftJoin(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
 	return s.joinAll(other, leftField, rightField, true, false)
+}
+
+// JoinE is like Join, but it returns an error describing the reason of the
+// failure instead of false. On failure it returns an independent copy of s.
+func (s SimpleCsv) JoinE(other SimpleCsv, leftField, rightField string) (SimpleCsv, error) {
+	return s.joinOnE(other, []string{leftField}, []string{rightField}, false, false)
+}
+
+// LeftJoinE is like LeftJoin, but it returns an error describing the reason
+// of the failure instead of false. On failure it returns an independent copy
+// of s.
+func (s SimpleCsv) LeftJoinE(other SimpleCsv, leftField, rightField string) (SimpleCsv, error) {
+	return s.joinOnE(other, []string{leftField}, []string{rightField}, true, false)
 }
 
 // RightJoin returns a new csv with the right join of s and other by the
@@ -201,8 +220,25 @@ func (s SimpleCsv) joinAll(other SimpleCsv, leftField, rightField string, keepLe
 // kept, with empty strings in the columns of s, appended after all the rows
 // of s.
 func (s SimpleCsv) joinOn(other SimpleCsv, leftFields, rightFields []string, keepLeftUnmatched, keepRightUnmatched bool) (SimpleCsv, bool) {
-	if len(s) == 0 || len(other) == 0 || len(leftFields) == 0 || len(leftFields) != len(rightFields) {
-		return s.fail()
+	result, err := s.joinOnE(other, leftFields, rightFields, keepLeftUnmatched, keepRightUnmatched)
+	return result, err == nil
+}
+
+// joinOnE is like joinOn, but it returns an error describing the reason of
+// the failure instead of false. On failure it returns an independent copy of
+// s and a non-nil error whose message is prefixed with "simplecsv:".
+func (s SimpleCsv) joinOnE(other SimpleCsv, leftFields, rightFields []string, keepLeftUnmatched, keepRightUnmatched bool) (SimpleCsv, error) {
+	if len(s) == 0 {
+		return s.failE(errors.New("simplecsv: cannot join: left csv is empty"))
+	}
+	if len(other) == 0 {
+		return s.failE(errors.New("simplecsv: cannot join: right csv is empty"))
+	}
+	if len(leftFields) == 0 {
+		return s.failE(errors.New("simplecsv: cannot join: at least one key field is required"))
+	}
+	if len(leftFields) != len(rightFields) {
+		return s.failE(fmt.Errorf("simplecsv: cannot join: %d left key fields but %d right key fields", len(leftFields), len(rightFields)))
 	}
 
 	leftPositions := make([]int, len(leftFields))
@@ -210,17 +246,17 @@ func (s SimpleCsv) joinOn(other SimpleCsv, leftFields, rightFields []string, kee
 	for i := range leftFields {
 		leftPositions[i] = s.GetHeaderPosition(leftFields[i])
 		if leftPositions[i] == -1 {
-			return s.fail()
+			return s.failE(fmt.Errorf("simplecsv: cannot join: key field %q not found in the left csv", leftFields[i]))
 		}
 		rightPositions[i] = other.GetHeaderPosition(rightFields[i])
 		if rightPositions[i] == -1 {
-			return s.fail()
+			return s.failE(fmt.Errorf("simplecsv: cannot join: key field %q not found in the right csv", rightFields[i]))
 		}
 	}
 
 	headers := joinHeaders(s[0], other[0], rightPositions)
-	if hasDuplicateHeaders(headers) {
-		return s.fail()
+	if colliding := collidingHeaders(s[0], other[0], rightPositions); len(colliding) > 0 {
+		return s.failE(fmt.Errorf("simplecsv: cannot join: right columns %q collide with left columns", strings.Join(colliding, ", ")))
 	}
 
 	// Index the rows of other by join key once, so each row of s is
@@ -250,7 +286,7 @@ func (s SimpleCsv) joinOn(other SimpleCsv, leftFields, rightFields []string, kee
 			}
 		}
 	}
-	return joined, true
+	return joined, nil
 }
 
 // joinHeaders returns the headers of a join: the headers of left followed by
@@ -265,6 +301,25 @@ func joinHeaders(left, right []string, rightPositions []int) []string {
 		}
 	}
 	return headers
+}
+
+// collidingHeaders returns the right headers, excluding the join columns at
+// the positions in rightPositions, that also appear in left: joining would
+// produce duplicate header names, breaking the unique-header invariant.
+func collidingHeaders(left, right []string, rightPositions []int) []string {
+	leftSet := make(map[string]struct{}, len(left))
+	for _, header := range left {
+		leftSet[header] = struct{}{}
+	}
+	var colliding []string
+	for k, header := range right {
+		if !isJoinPosition(k, rightPositions) {
+			if _, exists := leftSet[header]; exists {
+				colliding = append(colliding, header)
+			}
+		}
+	}
+	return colliding
 }
 
 // joinRow builds a joined row with the leftLen first cells of left and one

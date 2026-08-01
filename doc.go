@@ -88,6 +88,9 @@ ERRORS
     x, err = simplecsv.ReadCsvFileE("my1file.csv")
     err := u.WriteCsvFileE("my2file.csv")
 
+The joins, `GroupBy` and `Concat` have their own `E` variants; see ERROR
+VARIANTS below.
+
 `ReadCsv` and the file-reading wrappers read the whole input into memory. For
 large or attacker-controlled input, `ReadCsvLimit` reads one record at a time
 and rejects input over the configured limits. `maxRecords` includes the header
@@ -761,6 +764,53 @@ headers would collide:
     customers, _ := simplecsv.ReadCsvFile("customers.csv") // columns: id, name
     emails, _ := simplecsv.ReadCsvFile("emails.csv")       // columns: email, verified
     merged, wasMerged := customers.MergeColumns(emails)
+
+* ERROR VARIANTS *
+
+A boolean `ok` tells you that something failed but not why: "did the join
+fail because a field is missing or because the result headers would
+collide?" The `E` variants of the functions where the reason matters most
+return an error instead, with a message prefixed with `simplecsv:` that
+describes the problem. The bool-returning functions are unchanged, and the
+`E` variants return the same csv the bool variants return on failure (an
+independent copy of the receiver for methods; nil for `ConcatE` and
+`ConcatByNameE`):
+
+    joined, err := people.JoinE(orders, "id", "customer_id")
+    if err != nil {
+        log.Fatal(err) // e.g. simplecsv: cannot join: key field "customer_id" not found in the right csv
+    }
+
+- `JoinE` / `LeftJoinE` work like `Join` / `LeftJoin`. The error says which
+  csv is empty, which key field is missing in which csv, or which right
+  columns would collide with left columns:
+
+    joined, err := people.LeftJoinE(orders, "id", "customer_id")
+    if err != nil {
+        log.Fatal(err)
+    }
+
+- `GroupByE` works like `GroupBy`. The error says whether the csv is empty,
+  no keys or aggregations are given, a key appears more than once, a key or
+  aggregation field does not exist, an `As` name is empty or duplicates
+  another key or `As` name, or an aggregation operation is invalid:
+
+    summary, err := sales.GroupByE(
+        []string{"country"},
+        []Agg{{Field: "amount", Op: AggSum, As: "total"}},
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+
+- `ConcatE` / `ConcatByNameE` work like `Concat` / `ConcatByName`. The
+  error says whether no csv has a header row, a csv has different headers
+  (`ConcatE`), or a csv has duplicate header names (`ConcatByNameE`):
+
+    combined, err := simplecsv.ConcatE(day1, day2, day3)
+    if err != nil {
+        log.Fatal(err)
+    }
 
 * BOOLEAN FUNCTIONS *
 
