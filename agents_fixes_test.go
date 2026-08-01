@@ -96,6 +96,10 @@ func TestFailurePathsDoNotAliasReceiver(t *testing.T) {
 			r, _ := s.JoinByField(SimpleCsv{{"ID", "X"}, {"1", "x"}}, "No")
 			return r
 		}},
+		{"JoinOn", func(s SimpleCsv) SimpleCsv {
+			r, _ := s.JoinOn(SimpleCsv{{"ID", "X"}, {"1", "x"}}, []string{"No"}, []string{"ID"})
+			return r
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

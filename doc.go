@@ -521,6 +521,33 @@ SAME NAME JOIN
     joined, fieldExistsInBoth := people.RightJoinByField(ages, "ID")
     joined, fieldExistsInBoth := people.FullJoinByField(ages, "ID")
 
+JOIN ON MULTIPLE COLUMNS
+
+`JoinOn`, `LeftJoinOn`, `RightJoinOn` and `FullJoinOn` join on several
+columns at once, for composite keys like `country` + `sku` or `date` +
+`store`. The i-th name of the first list must be a column of the first csv,
+the i-th name of the second list a column of the second csv, and the two
+lists must have the same length (at least one name). A row of the first csv
+is joined to a row of the second when the values of all its left key columns
+are exactly equal to the values of the corresponding right key columns
+(case matters). The join key is built with a length-prefixed encoding, so
+values containing separators cannot collide. All the right key columns are
+dropped from the result; the left key columns are kept. `wasJoined` is false
+if a csv is empty, the lists have different lengths or are empty, a field
+does not exist in its csv, or the result headers would collide:
+
+    orders, _ := simplecsv.ReadCsvFile("orders.csv")  // columns: country, sku, amount
+    prices, _ := simplecsv.ReadCsvFile("prices.csv")  // columns: country, sku, price
+    joined, wasJoined := orders.JoinOn(prices, []string{"country", "sku"}, []string{"country", "sku"})
+
+`LeftJoinOn` is like `JoinOn`, but the rows of the first csv without a match
+are also in the result, with empty cells in the columns of the second csv.
+`RightJoinOn` keeps every row of the second csv, appending the unmatched
+ones at the end with empty cells in the columns of the first csv. `FullJoinOn`
+keeps every row of both csvs, with empty cells on the unmatched side. When
+both field lists have a single name, the `*On` functions are equivalent to
+their `Join` / `LeftJoin` / `RightJoin` / `FullJoin` counterparts.
+
 * BOOLEAN FUNCTIONS *
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results.
