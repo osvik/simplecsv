@@ -548,6 +548,23 @@ keeps every row of both csvs, with empty cells on the unmatched side. When
 both field lists have a single name, the `*On` functions are equivalent to
 their `Join` / `LeftJoin` / `RightJoin` / `FullJoin` counterparts.
 
+MERGE COLUMNS
+
+Sometimes two csvs are already row-aligned (same order, same length) and
+only need their columns glued side by side; a join would be wrong or
+wasteful. `MergeColumns` places the columns of other next to the columns of
+s, row by row: the result header row is the header row of s followed by the
+header row of other, and each result data row is the data row of s followed
+by the data row of other in the same position. Both csvs must have the same
+number of rows (header included); padding is not allowed. No header name of
+other may collide with a header name of s, so header names stay unique.
+`wasMerged` is false if a csv is empty, the row counts differ, or the result
+headers would collide:
+
+    customers, _ := simplecsv.ReadCsvFile("customers.csv") // columns: id, name
+    emails, _ := simplecsv.ReadCsvFile("emails.csv")       // columns: email, verified
+    merged, wasMerged := customers.MergeColumns(emails)
+
 * BOOLEAN FUNCTIONS *
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results.

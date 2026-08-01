@@ -653,6 +653,18 @@ joined, keysExist := orders.JoinOn(prices, []string{"country", "sku"}, []string{
 
 `LeftJoinOn` keeps the rows of the first csv without a match; `RightJoinOn` keeps every row of the second csv, appending the unmatched ones at the end with empty cells in the columns of the first csv; `FullJoinOn` keeps every row of both csvs. When both field lists have a single name, the `*On` functions are equivalent to their `Join` / `LeftJoin` / `RightJoin` / `FullJoin` counterparts.
 
+#### Merge columns
+
+Sometimes two csvs are already row-aligned (same order, same length) and only need their columns glued side by side; a join would be wrong or wasteful. `MergeColumns` places the columns of the second csv next to the columns of the first, row by row: the result has the header row of the first csv followed by the header row of the second, and each data row is the data row of the first csv followed by the data row of the second in the same position. Both csvs must have the same number of rows (header included) — padding is not allowed — and no header name of the second csv may collide with a header name of the first:
+
+```go
+customers, _ := simplecsv.ReadCsvFile("customers.csv") // columns: id, name
+emails, _ := simplecsv.ReadCsvFile("emails.csv")       // columns: email, verified
+merged, wasMerged := customers.MergeColumns(emails)
+```
+
+`wasMerged` is false if a csv is empty, the row counts differ, or the result headers would collide.
+
 ### Boolean functions
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results. 
