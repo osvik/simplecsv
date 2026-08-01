@@ -301,6 +301,18 @@ x, wasAppended = x.AppendRows(anotherCsv)
 combined, ok := simplecsv.Concat(day1, day2, day3)
 ```
 
+#### Concat by name
+
+Monthly or vendor exports often add or reorder columns, and strict `Concat` rejects them. `ConcatByName` stacks csvs vertically aligning the columns **by header name** instead of by position: the result has the header row of the first non-empty csv, followed by the header names that only appear in later csvs (in order of first appearance). Each data row is placed under its header name, with empty strings where the csv has no column with that name:
+
+```go
+january, _ := simplecsv.ReadCsvFile("january.csv") // columns: id, name
+february, _ := simplecsv.ReadCsvFile("february.csv") // columns: name, bonus
+combined, ok := simplecsv.ConcatByName(january, february)
+```
+
+`ok` is false if there is no non-empty csv, or a csv has duplicate header names (the result would be ambiguous). When every csv has the same headers in the same order, `ConcatByName` is equivalent to `Concat`.
+
 #### Deduplicate
 
 `Unique` removes exact duplicate data rows: for each full row (all columns) only the first occurrence is kept, in csv order. The header row is kept:

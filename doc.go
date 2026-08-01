@@ -249,6 +249,23 @@ no non-empty csv or the headers differ, it returns nil and false:
 
     combined, ok := simplecsv.Concat(day1, day2, day3)
 
+CONCAT BY NAME
+
+Monthly or vendor exports often add or reorder columns, and strict `Concat`
+rejects them. `ConcatByName` stacks csvs vertically aligning the columns by
+header name instead of by position: the result header row is the header row
+of the first non-empty csv, followed by the header names that only appear in
+later csvs, in order of first appearance. Each data row is copied with the
+value of each column placed under its header name, and an empty string where
+the csv has no column with that name. `ok` is false if there is no non-empty
+csv, or a csv has duplicate header names (the result would be ambiguous).
+When every csv has the same headers in the same order, `ConcatByName` is
+equivalent to `Concat`:
+
+    january, _ := simplecsv.ReadCsvFile("january.csv")   // columns: id, name
+    february, _ := simplecsv.ReadCsvFile("february.csv") // columns: name, bonus
+    combined, ok := simplecsv.ConcatByName(january, february)
+
 DEDUPLICATE
 
 `Unique` removes exact duplicate data rows: for each full row (all
