@@ -451,6 +451,53 @@ var wasFilled bool
 x, wasFilled = x.FillColumnByField("Source", "import")
 ```
 
+### Column shape
+
+#### Add at position
+
+`AddEmptyColumnAt` inserts an empty column at a position: `index` is the position of the new column and must be between `0` and the number of columns (inclusive; inserting at the number of columns appends, like `AddEmptyColumn`). The header cell of the new column is `columnName` and every data cell is empty:
+
+```go
+var wasAdded bool
+x, wasAdded = x.AddEmptyColumnAt("Source", 0)
+x, wasAdded = x.AddEmptyColumnAt("Notes", 3)
+```
+
+`wasAdded` is false if the csv is empty, the column name already exists or `index` is out of range.
+
+#### Add with values
+
+`AddColumnByField` appends a column with the header name `columnName` and the given data cells. The values slice must have the same length as the number of data rows (the csv length minus the header row), because every data row must keep exactly one cell in the column; a csv with only the header row takes an empty values slice. The values are copied:
+
+```go
+var wasAdded bool
+x, wasAdded = x.AddColumnByField("Total", []string{"24", "62", "45"})
+```
+
+`wasAdded` is false if the csv is empty, the column name already exists or the length of the values slice does not match the number of data rows.
+
+#### Rename batch
+
+`RenameHeaders` renames several headers in one call. Every key of the map must be an existing header, and the result must not contain duplicate header names: a rename fails if a key does not exist, two keys map to the same new name, or a renamed column collides with a header that is not renamed. The renames are applied **simultaneously**, so a swap (`"a"` → `"b"`, `"b"` → `"a"`) is applied correctly and map iteration order does not matter:
+
+```go
+var wasRenamed bool
+x, wasRenamed = x.RenameHeaders(map[string]string{"ID": "IdNumber", "Date": "Fecha"})
+```
+
+`wasRenamed` is false if the csv is empty or the renamed headers would contain duplicates. Renaming a header to its own name is a no-op for that column, and an empty map is a no-op that succeeds.
+
+#### Move
+
+`MoveColumn` moves the column with the header name `columnName` to position `newIndex` (0 to the number of columns minus 1), shifting the columns in between: the header and data cells of the moved column move together:
+
+```go
+var wasMoved bool
+x, wasMoved = x.MoveColumn("Age", 0)
+```
+
+`wasMoved` is false if the csv is empty, the column name does not exist or `newIndex` is out of range. Moving a column to its own position is a no-op and succeeds.
+
 ### Cells
 
 #### Get
