@@ -38,6 +38,12 @@ Reads file and parses as a SimpleCsv object. `fileRead` is false if there's an e
     var x simplecsv.SimpleCsv
     x, fileRead = simplecsv.ReadCsvFile("my1file.csv")
 
+All read functions (file-based and reader-based, limited or not) strip a UTF-8
+byte order mark (BOM) from the first cell of the first row if present. Excel
+and many Windows tools write one (EF BB BF) at the start of the file; without
+stripping, the first header would become "\ufeffid" and every field lookup
+would silently fail. Only the first cell of the first row is touched.
+
 CREATE
 
 Create empty file and define csv headers. Header names must be unique; if they
@@ -49,6 +55,12 @@ are not, the returned error is non-nil:
     if err != nil {
         log.Fatal(err)
     }
+
+`MustCreateEmptyCsv` is the same but panics when the headers are invalid
+(empty or duplicated). Handy in tests and small scripts where a valid header
+list is part of the program, not a runtime condition:
+
+    u = simplecsv.MustCreateEmptyCsv([]string{"Age", "Gender", "ID"})
 
 WRITE
 

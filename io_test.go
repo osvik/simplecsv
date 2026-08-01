@@ -75,6 +75,40 @@ func TestCreateEmpyCsvMatchesCreateEmptyCsv(t *testing.T) {
 	}
 }
 
+func TestMustCreateEmptyCsv(t *testing.T) {
+	headers := []string{"Age", "Gender"}
+	got := MustCreateEmptyCsv(headers)
+	want := SimpleCsv{{"Age", "Gender"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("MustCreateEmptyCsv() = %v, want %v", got, want)
+	}
+	headers[0] = "MUTATED"
+	if got[0][0] != "Age" {
+		t.Errorf("mutating the input slice changed the csv headers: %v", got[0])
+	}
+}
+
+func TestMustCreateEmptyCsvPanics(t *testing.T) {
+	tests := []struct {
+		name    string
+		headers []string
+	}{
+		{name: "NoHeaders", headers: []string{}},
+		{name: "NilHeaders", headers: nil},
+		{name: "DuplicateHeaders", headers: []string{"Ann", "Ban", "Ann"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defer func() {
+				if r := recover(); r == nil {
+					t.Errorf("MustCreateEmptyCsv(%v) did not panic", tt.headers)
+				}
+			}()
+			_ = MustCreateEmptyCsv(tt.headers)
+		})
+	}
+}
+
 func TestReadCsvFile(t *testing.T) {
 	type args struct {
 		filename string
@@ -106,6 +140,95 @@ func TestReadCsvFile(t *testing.T) {
 				t.Errorf("ReadCsvFile() got1 = %v, want %v", got1, tt.want1)
 			}
 		})
+	}
+}
+
+func TestReadCsvStripsBOM(t *testing.T) {
+	read := func(input string) (SimpleCsv, error) {
+		return ReadCsv(strings.NewReader(input), ',')
+	}
+	runBOMStrippingTests(t, read)
+}
+
+func TestReadCsvLimitStripsBOM(t *testing.T) {
+	read := func(input string) (SimpleCsv, error) {
+		return ReadCsvLimit(strings.NewReader(input), ',', 0, 0)
+	}
+	runBOMStrippingTests(t, read)
+}
+
+func runBOMStrippingTests(t *testing.T, read func(string) (SimpleCsv, error)) {
+	tests := []struct {
+		name    string
+		input   string
+		want    SimpleCsv
+		wantErr bool
+	}{
+		{name: "BomStrippedFromFirstHeaderCell",
+			input: "\ufeffid,name\n1,Alice\n",
+			want:  SimpleCsv{{"id", "name"}, {"1", "Alice"}},
+		},
+		{name: "NoBom",
+			input: "id,name\n1,Alice\n",
+			want:  SimpleCsv{{"id", "name"}, {"1", "Alice"}},
+		},
+		{name: "BomWithHeaderOnlyCsv",
+			input: "\ufeffid,name\n",
+			want:  SimpleCsv{{"id", "name"}},
+		},
+		{name: "BomInDataRowsUntouched",
+			input: "\ufeffid,name\n\ufeff1,Alice\n",
+			want:  SimpleCsv{{"id", "name"}, {"\ufeff1", "Alice"}},
+		},
+		{name: "BomInLaterHeaderCellsUntouched",
+			input: "id,\ufeffname\n1,Alice\n",
+			want:  SimpleCsv{{"id", "\ufeffname"}, {"1", "Alice"}},
+		},
+		{name: "BomOnly",
+			input: "\ufeff",
+			want:  SimpleCsv{{""}},
+		},
+		{name: "BomStrippedBeforeDuplicateCheck",
+			input:   "\ufeffid,id\n1,2\n",
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := read(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("read() err = %v, wantErr %v", err, tt.wantErr)
+			}
+			if tt.wantErr {
+				if got != nil {
+					t.Errorf("read() csv = %v, want nil on error", got)
+				}
+				return
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("read() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestReadCsvFileWithBOM(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bom.csv")
+	// UTF-8 BOM bytes (EF BB BF) followed by the csv, like an Excel export.
+	content := append([]byte{0xEF, 0xBB, 0xBF}, []byte("id,name\n1,Alice\n")...)
+	if err := os.WriteFile(path, content, 0600); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+	got, err := ReadCsvFileE(path)
+	if err != nil {
+		t.Fatalf("ReadCsvFileE() unexpected error = %v", err)
+	}
+	want := SimpleCsv{{"id", "name"}, {"1", "Alice"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadCsvFileE() = %v, want %v", got, want)
+	}
+	if got.GetHeaderPosition("id") == -1 {
+		t.Errorf("field lookup on a BOM file failed: %v", got[0])
 	}
 }
 

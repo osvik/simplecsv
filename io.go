@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // SimpleCsv is the type for simple csv
@@ -34,6 +35,19 @@ func CreateEmptyCsv(columnNames []string) (SimpleCsv, error) {
 // with the misspelled name
 func CreateEmpyCsv(columnNames []string) (SimpleCsv, error) {
 	return CreateEmptyCsv(columnNames)
+}
+
+// MustCreateEmptyCsv is like CreateEmptyCsv but panics if the headers are
+// invalid (empty or duplicated). It is handy in tests and small scripts
+// where the header list is part of the program, not a runtime condition:
+//
+//	people := simplecsv.MustCreateEmptyCsv([]string{"id", "name"})
+func MustCreateEmptyCsv(headers []string) SimpleCsv {
+	s, err := CreateEmptyCsv(headers)
+	if err != nil {
+		panic(err)
+	}
+	return s
 }
 
 // ReadCsvFile reads a file and returns a SimpleCsv.
@@ -68,6 +82,10 @@ func ReadCsvFileComma(filename string, comma rune) (SimpleCsv, error) {
 // rejected with an error. All rows must have the same number of fields as the
 // header row: a ragged file is rejected with an error. This makes uniform row
 // width an invariant of a SimpleCsv, alongside the unique-headers invariant.
+//
+// A UTF-8 byte order mark (BOM, written by Excel and many Windows tools at
+// the start of the file) is stripped from the first cell of the first row, so
+// the first header is "id" and not "\ufeffid".
 func ReadCsv(r io.Reader, comma rune) (SimpleCsv, error) {
 	reader := csv.NewReader(r)
 	reader.Comma = comma
@@ -82,6 +100,7 @@ func ReadCsv(r io.Reader, comma rune) (SimpleCsv, error) {
 	if len(allRecords) == 0 {
 		return allRecords, nil
 	}
+	stripBOM(allRecords)
 	if hasDuplicateHeaders(allRecords[0]) {
 		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", allRecords[0])
 	}
@@ -97,6 +116,9 @@ func ReadCsv(r io.Reader, comma rune) (SimpleCsv, error) {
 //
 // Unlike ReadCsv, this function does not use csv.Reader.ReadAll. Use positive
 // limits when reading input that may be large or attacker-controlled.
+//
+// Like ReadCsv, a UTF-8 byte order mark (BOM) is stripped from the first
+// cell of the first row if present.
 func ReadCsvLimit(r io.Reader, comma rune, maxRecords, maxBytes int64) (SimpleCsv, error) {
 	if maxRecords < 0 || maxBytes < 0 {
 		return nil, fmt.Errorf("simplecsv: read limits must not be negative")
@@ -160,10 +182,23 @@ func ReadCsvLimit(r io.Reader, comma rune, maxRecords, maxBytes int64) (SimpleCs
 	if len(records) == 0 {
 		return records, nil
 	}
+	stripBOM(records)
 	if hasDuplicateHeaders(records[0]) {
 		return nil, fmt.Errorf("simplecsv: duplicate header names are not allowed: %v", records[0])
 	}
 	return records, nil
+}
+
+// stripBOM removes a UTF-8 byte order mark from the first cell of the first
+// row if present. Excel and many Windows tools write one at the start of the
+// file; without stripping, the first header becomes "\ufeffid" and every
+// name-based lookup silently fails. Only the first cell of the first row is
+// touched: a BOM elsewhere in the file is left verbatim.
+func stripBOM(records SimpleCsv) {
+	if len(records) == 0 || len(records[0]) == 0 {
+		return
+	}
+	records[0][0] = strings.TrimPrefix(records[0][0], "\ufeff")
 }
 
 // csvByteLimitStatus checks whether the limited reader stopped at its byte

@@ -43,6 +43,8 @@ var fileRead bool
 x, fileRead = simplecsv.ReadCsvFile("my1file.csv")
 ```
 
+All read functions (file-based and reader-based, limited or not) strip a **UTF-8 byte order mark (BOM)** from the first cell of the first row if present. Excel and many Windows tools write one (`EF BB BF`) at the start of the file; without stripping, the first header would become `"\ufeffid"` and every field lookup would silently fail. Only the first cell of the first row is touched.
+
 #### Create
 
 Create empty file and define csv headers. Header names must be unique; if they are not, the returned `error` is non-nil and the returned csv is `nil`:
@@ -54,6 +56,12 @@ u, err = simplecsv.CreateEmptyCsv([]string{"Age", "Gender", "ID"})
 if err != nil {
 	log.Fatal(err)
 }
+```
+
+`MustCreateEmptyCsv` is the same but panics when the headers are invalid (empty or duplicated). Handy in tests and small scripts where a valid header list is part of the program, not a runtime condition:
+
+```go
+u := simplecsv.MustCreateEmptyCsv([]string{"Age", "Gender", "ID"})
 ```
 
 #### Write
