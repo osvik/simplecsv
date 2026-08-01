@@ -61,6 +61,24 @@ func hasDuplicateHeaders(headers []string) bool {
 	return false
 }
 
+// sameHeaders reports whether s and other have exactly the same header
+// names in the same order. Empty csvs never have matching headers.
+func (s SimpleCsv) sameHeaders(other SimpleCsv) bool {
+	if len(s) == 0 || len(other) == 0 {
+		return false
+	}
+	left, right := s[0], other[0]
+	if len(left) != len(right) {
+		return false
+	}
+	for i := range left {
+		if left[i] != right[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // RenameHeader renames the header and returns a new csv
 // Returns the second value as false if it did't found the oldHeader or if
 // newHeader already exists as a different column: the library requires header

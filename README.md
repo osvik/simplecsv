@@ -249,6 +249,58 @@ var wasDeleted bool
 x, wasDeleted = x.DeleteRow(1)
 ```
 
+#### Data rows
+
+Get the number of **data rows**, excluding the header row (unlike `GetNumberRows`, which includes it):
+
+```go
+numberOfDataRows := x.GetNumberDataRows()
+```
+
+Get all the data rows as copies (the header row is not included; changes to the returned rows don't affect the csv):
+
+```go
+dataRows := x.GetDataRows()
+```
+
+#### Slice
+
+`Head` returns the header row plus the first `n` data rows (or all of them if there are fewer). `n` negative or zero means no data rows:
+
+```go
+sample := x.Head(10)
+```
+
+`Tail` returns the header row plus the last `n` data rows:
+
+```go
+recent := x.Tail(10)
+```
+
+`SliceRows` returns the header row plus the data rows whose csv row index is in `[start, end)` (half-open, data rows start at index 1). `end` beyond the last row is clamped. `wasSliced` is false if the csv is empty, `start < 1` or `end < start`:
+
+```go
+var wasSliced bool
+x, wasSliced = x.SliceRows(1, 3) // data rows 1 and 2
+```
+
+#### Append
+
+`AppendRows` appends the **data rows** of another csv with the same headers (same names, same order). `wasAppended` is false if either csv is empty or the headers differ:
+
+```go
+var wasAppended bool
+x, wasAppended = x.AppendRows(anotherCsv)
+```
+
+#### Concat
+
+`Concat` stacks several csvs vertically in one call: the first non-empty csv supplies the headers and every csv with a header row must have the same headers (same names, same order); empty csvs are skipped. If there is no non-empty csv or the headers differ, it returns `nil` and false:
+
+```go
+combined, ok := simplecsv.Concat(day1, day2, day3)
+```
+
 ### Column
 
 #### Add

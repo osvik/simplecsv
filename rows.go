@@ -5,6 +5,116 @@ func (s SimpleCsv) GetNumberRows() int {
 	return len(s)
 }
 
+// GetNumberDataRows returns the number of data rows, excluding the header
+// row. For an empty csv or a csv with only the header row it returns 0.
+// Use this instead of GetNumberRows when counting data: the header row is
+// not data.
+func (s SimpleCsv) GetNumberDataRows() int {
+	if len(s) > 0 {
+		return len(s) - 1
+	}
+	return 0
+}
+
+// GetDataRows returns copies of all the data rows (rows 1 to len(s)-1),
+// excluding the header row. The caller can mutate the returned rows without
+// affecting the csv. If the csv is empty or has only the header row, it
+// returns an empty slice.
+func (s SimpleCsv) GetDataRows() [][]string {
+	if len(s) <= 1 {
+		return [][]string{}
+	}
+	dataRows := make([][]string, 0, len(s)-1)
+	for i := 1; i < len(s); i++ {
+		dataRows = append(dataRows, copyRow(s[i]))
+	}
+	return dataRows
+}
+
+// Head returns a new csv with the header row and the first n data rows, or
+// all the data rows if there are fewer than n. If n is negative or zero,
+// the result has no data rows (the header row only, if present). The
+// original csv is not modified and the result shares no data with it.
+func (s SimpleCsv) Head(n int) SimpleCsv {
+	if n < 0 {
+		n = 0
+	}
+	if n > len(s)-1 {
+		n = len(s) - 1
+	}
+	return s.sliceDataRows(0, n)
+}
+
+// Tail returns a new csv with the header row and the last n data rows, or
+// all the data rows if there are fewer than n. If n is negative or zero,
+// the result has no data rows (the header row only, if present). The
+// original csv is not modified and the result shares no data with it.
+func (s SimpleCsv) Tail(n int) SimpleCsv {
+	if n < 0 {
+		n = 0
+	}
+	if n > len(s)-1 {
+		n = len(s) - 1
+	}
+	return s.sliceDataRows(len(s)-1-n, len(s)-1)
+}
+
+// sliceDataRows returns a new csv with the header row and the data rows in
+// the half-open range [dataStart, dataEnd), where 0 is the first data row
+// (csv row 1). The result shares no data with s. On an empty csv the
+// result is empty.
+func (s SimpleCsv) sliceDataRows(dataStart, dataEnd int) SimpleCsv {
+	newCsv := SimpleCsv{}
+	if len(s) == 0 {
+		return newCsv
+	}
+	newCsv = append(newCsv, copyRow(s[0]))
+	for i := 1 + dataStart; i < 1+dataEnd && i < len(s); i++ {
+		newCsv = append(newCsv, copyRow(s[i]))
+	}
+	return newCsv
+}
+
+// SliceRows returns a new csv with the header row and the data rows whose
+// csv row index is in the half-open range [start, end) (end is not
+// included; data rows have csv index >= 1). If end is beyond the last row,
+// all the available data rows are included. An empty range (end == start)
+// is valid and returns the header row only. The original csv is not
+// modified and the result shares no data with it. If the csv is empty,
+// start is less than 1 or end is less than start, it returns a copy of the
+// csv and false.
+func (s SimpleCsv) SliceRows(start, end int) (SimpleCsv, bool) {
+	if len(s) == 0 || start < 1 || end < start {
+		return s.fail()
+	}
+	if end > len(s) {
+		end = len(s)
+	}
+	newCsv := make(SimpleCsv, 0, end-start+1)
+	newCsv = append(newCsv, copyRow(s[0]))
+	for i := start; i < end; i++ {
+		newCsv = append(newCsv, copyRow(s[i]))
+	}
+	return newCsv, true
+}
+
+// AppendRows returns a new csv with the data rows of other appended after
+// the data rows of s. other must have exactly the same header names in the
+// same order as s (other's header row itself is not appended). The original
+// csvs are not modified and the result shares no data with them. If s or
+// other is empty, or their headers differ, it returns a copy of s and
+// false.
+func (s SimpleCsv) AppendRows(other SimpleCsv) (SimpleCsv, bool) {
+	if len(s) == 0 || len(other) == 0 || !s.sameHeaders(other) {
+		return s.fail()
+	}
+	newCsv := copyRows(s)
+	for i := 1; i < len(other); i++ {
+		newCsv = append(newCsv, copyRow(other[i]))
+	}
+	return newCsv, true
+}
+
 // copyRow returns a copy of a row
 func copyRow(row []string) []string {
 	newRow := make([]string, len(row))

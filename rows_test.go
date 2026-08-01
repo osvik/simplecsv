@@ -489,3 +489,671 @@ func TestSimpleCsv_DeleteRow(t *testing.T) {
 		})
 	}
 }
+
+func TestSimpleCsv_GetNumberDataRows(t *testing.T) {
+	tests := []struct {
+		name string
+		s    SimpleCsv
+		want int
+	}{
+		{name: "GetNumberDataRows",
+			want: 2,
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+				{"Moo", "foo", "soo"},
+				{"Ah", "Eh", "Ih"},
+			},
+		},
+		{name: "GetNumberDataRowsHeaderOnly",
+			want: 0,
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+			},
+		},
+		{name: "GetNumberDataRowsEmpty",
+			want: 0,
+			s:    SimpleCsv{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.s.GetNumberDataRows(); got != tt.want {
+				t.Errorf("SimpleCsv.GetNumberDataRows() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_GetDataRows(t *testing.T) {
+	tests := []struct {
+		name string
+		s    SimpleCsv
+		want [][]string
+	}{
+		{name: "GetDataRows",
+			want: [][]string{
+				{"Moo", "foo", "soo"},
+				{"Ah", "Eh", "Ih"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+				{"Moo", "foo", "soo"},
+				{"Ah", "Eh", "Ih"},
+			},
+		},
+		{name: "GetDataRowsHeaderOnly",
+			want: [][]string{},
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+			},
+		},
+		{name: "GetDataRowsEmpty",
+			want: [][]string{},
+			s:    SimpleCsv{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.s.GetDataRows(); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.GetDataRows() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_Head(t *testing.T) {
+	type args struct {
+		n int
+	}
+	tests := []struct {
+		name string
+		s    SimpleCsv
+		args args
+		want SimpleCsv
+	}{
+		{name: "Head2",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			args: args{n: 2},
+		},
+		{name: "HeadMoreThanRows",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			args: args{n: 10},
+		},
+		{name: "HeadZero",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{n: 0},
+		},
+		{name: "HeadNegative",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{n: -1},
+		},
+		{name: "HeadEmpty",
+			want: SimpleCsv{},
+			s:    SimpleCsv{},
+			args: args{n: 2},
+		},
+		{name: "HeadHeaderOnly",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			args: args{n: 5},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.s.Head(tt.args.n); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.Head() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_Tail(t *testing.T) {
+	type args struct {
+		n int
+	}
+	tests := []struct {
+		name string
+		s    SimpleCsv
+		args args
+		want SimpleCsv
+	}{
+		{name: "Tail2",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			args: args{n: 2},
+		},
+		{name: "TailMoreThanRows",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			args: args{n: 10},
+		},
+		{name: "TailZero",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{n: 0},
+		},
+		{name: "TailNegative",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{n: -1},
+		},
+		{name: "TailEmpty",
+			want: SimpleCsv{},
+			s:    SimpleCsv{},
+			args: args{n: 2},
+		},
+		{name: "TailHeaderOnly",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			args: args{n: 5},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.s.Tail(tt.args.n); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.Tail() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_SliceRows(t *testing.T) {
+	type args struct {
+		start int
+		end   int
+	}
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		args  args
+		want  SimpleCsv
+		want1 bool
+	}{
+		{name: "SliceRows1",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			args: args{start: 2, end: 4},
+		},
+		{name: "SliceRowsClamped",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			args: args{start: 1, end: 10},
+		},
+		{name: "SliceRowsEmptyRange",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{start: 2, end: 2},
+		},
+		{name: "SliceRowsInvalidStart",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{start: 0, end: 2},
+		},
+		{name: "SliceRowsReversed",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			args: args{start: 3, end: 1},
+		},
+		{name: "SliceRowsEmpty",
+			want:  SimpleCsv{},
+			want1: false,
+			s:     SimpleCsv{},
+			args:  args{start: 1, end: 2},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.SliceRows(tt.args.start, tt.args.end)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.SliceRows() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.SliceRows() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_AppendRows(t *testing.T) {
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		other SimpleCsv
+		want  SimpleCsv
+		want1 bool
+	}{
+		{name: "AppendRows1",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			other: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Ah", "Eh"},
+			},
+		},
+		{name: "AppendRowsHeaderOnlyOther",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			other: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+		},
+		{name: "AppendRowsHeaderOnlySource",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+			},
+			other: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+		},
+		{name: "AppendRowsDifferentOrder",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			other: SimpleCsv{
+				{"Ban", "Ann"},
+				{"Ah", "Eh"},
+			},
+		},
+		{name: "AppendRowsDifferentName",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			other: SimpleCsv{
+				{"Ann", "Bann"},
+				{"Ah", "Eh"},
+			},
+		},
+		{name: "AppendRowsEmptySource",
+			want:  SimpleCsv{},
+			want1: false,
+			s:     SimpleCsv{},
+			other: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+		},
+		{name: "AppendRowsEmptyOther",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			other: SimpleCsv{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.AppendRows(tt.other)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.AppendRows() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.AppendRows() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+func TestConcat(t *testing.T) {
+	tests := []struct {
+		name  string
+		csvs  []SimpleCsv
+		want  SimpleCsv
+		want1 bool
+	}{
+		{name: "Concat1",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+				{"Ih", "Oh"},
+			},
+			want1: true,
+			csvs: []SimpleCsv{
+				{
+					{"Ann", "Ban"},
+					{"Moo", "foo"},
+				},
+				{
+					{"Ann", "Ban"},
+					{"Ah", "Eh"},
+					{"Ih", "Oh"},
+				},
+			},
+		},
+		{name: "ConcatLeadingEmpty",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: true,
+			csvs: []SimpleCsv{
+				{},
+				{
+					{"Ann", "Ban"},
+					{"Moo", "foo"},
+				},
+			},
+		},
+		{name: "ConcatHeaderOnlyFirst",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+			},
+			want1: true,
+			csvs: []SimpleCsv{
+				{
+					{"Ann", "Ban"},
+				},
+				{
+					{"Ann", "Ban"},
+					{"Moo", "foo"},
+				},
+			},
+		},
+		{name: "ConcatEmptyInMiddle",
+			want: SimpleCsv{
+				{"Ann", "Ban"},
+				{"Moo", "foo"},
+				{"Ah", "Eh"},
+			},
+			want1: true,
+			csvs: []SimpleCsv{
+				{
+					{"Ann", "Ban"},
+					{"Moo", "foo"},
+				},
+				{},
+				{
+					{"Ann", "Ban"},
+					{"Ah", "Eh"},
+				},
+			},
+		},
+		{name: "ConcatDifferentHeaders",
+			want:  nil,
+			want1: false,
+			csvs: []SimpleCsv{
+				{
+					{"Ann", "Ban"},
+					{"Moo", "foo"},
+				},
+				{
+					{"Ann", "Bann"},
+					{"Ah", "Eh"},
+				},
+			},
+		},
+		{name: "ConcatDifferentOrder",
+			want:  nil,
+			want1: false,
+			csvs: []SimpleCsv{
+				{
+					{"Ann", "Ban"},
+					{"Moo", "foo"},
+				},
+				{
+					{"Ban", "Ann"},
+					{"Ah", "Eh"},
+				},
+			},
+		},
+		{name: "ConcatAllEmpty",
+			want:  nil,
+			want1: false,
+			csvs:  []SimpleCsv{{}, {}},
+		},
+		{name: "ConcatNoArgs",
+			want:  nil,
+			want1: false,
+			csvs:  []SimpleCsv{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := Concat(tt.csvs...)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.Concat() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.Concat() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+// The original csvs are not modified, the results share no data with them,
+// and failure paths return an independent copy.
+
+func TestRowHelpersDoNotMutateSource(t *testing.T) {
+	want := SimpleCsv{
+		{"A", "B"},
+		{"1", "2"},
+		{"3", "4"},
+	}
+	s := SimpleCsv{
+		{"A", "B"},
+		{"1", "2"},
+		{"3", "4"},
+	}
+	other := SimpleCsv{
+		{"A", "B"},
+		{"5", "6"},
+	}
+
+	if got := s.GetDataRows(); got[0][0] == "changed" {
+		t.Errorf("GetDataRows() unexpected value")
+	}
+	gotData := s.GetDataRows()
+	gotData[0][0] = "changed"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating GetDataRows result changed source: %v", s)
+	}
+
+	gotHead := s.Head(1)
+	gotHead[1][0] = "changed"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating Head result changed source: %v", s)
+	}
+
+	gotTail := s.Tail(1)
+	gotTail[1][0] = "changed"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating Tail result changed source: %v", s)
+	}
+
+	gotSlice, ok := s.SliceRows(1, 2)
+	if !ok {
+		t.Fatalf("SliceRows() ok = false, want true")
+	}
+	gotSlice[1][0] = "changed"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating SliceRows result changed source: %v", s)
+	}
+
+	gotAppend, ok := s.AppendRows(other)
+	if !ok {
+		t.Fatalf("AppendRows() ok = false, want true")
+	}
+	if gotAppend[3][0] != "5" {
+		t.Errorf("AppendRows() row = %v, want [5 6]", gotAppend[3])
+	}
+	gotAppend[1][0] = "changed"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating AppendRows result changed source: %v", s)
+	}
+	if !reflect.DeepEqual(other, SimpleCsv{{"A", "B"}, {"5", "6"}}) {
+		t.Errorf("AppendRows() modified other: %v", other)
+	}
+
+	gotConcat, ok := Concat(s, other)
+	if !ok {
+		t.Fatalf("Concat() ok = false, want true")
+	}
+	gotConcat[1][0] = "changed"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating Concat result changed source: %v", s)
+	}
+
+	failed, ok := s.SliceRows(0, 2)
+	if ok {
+		t.Fatalf("SliceRows() ok = true, want false")
+	}
+	failed[0][0] = "CHANGED"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating failed SliceRows result changed source: %v", s)
+	}
+
+	failed, ok = s.AppendRows(SimpleCsv{{"X", "Y"}, {"5", "6"}})
+	if ok {
+		t.Fatalf("AppendRows() ok = true, want false")
+	}
+	failed[0][0] = "CHANGED"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating failed AppendRows result changed source: %v", s)
+	}
+}
