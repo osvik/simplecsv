@@ -18,13 +18,13 @@ package simplecsv
 // duplicate headers, it returns a copy of s and false. The source csvs are not
 // modified and the result shares no rows with them.
 func (s SimpleCsv) JoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
-	return s.join(other, fieldName, fieldName, false)
+	return s.joinAll(other, fieldName, fieldName, false, false)
 }
 
 // LeftJoinByField is like JoinByField, but the rows of s without a match in
 // other are also in the result, with empty strings in the columns of other.
 func (s SimpleCsv) LeftJoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
-	return s.join(other, fieldName, fieldName, true)
+	return s.joinAll(other, fieldName, fieldName, true, false)
 }
 
 // Join returns a new csv with the inner join of s and other by the column
@@ -49,19 +49,92 @@ func (s SimpleCsv) LeftJoinByField(other SimpleCsv, fieldName string) (SimpleCsv
 // leftField and rightField have the same name, Join is equivalent to
 // JoinByField.
 func (s SimpleCsv) Join(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
-	return s.join(other, leftField, rightField, false)
+	return s.joinAll(other, leftField, rightField, false, false)
 }
 
 // LeftJoin is like Join, but the rows of s without a match in other are also
 // in the result, with empty strings in the columns of other.
 func (s SimpleCsv) LeftJoin(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
-	return s.join(other, leftField, rightField, true)
+	return s.joinAll(other, leftField, rightField, true, false)
 }
 
-// join joins s and other by the column leftField of s and the column
-// rightField of other. If keepUnmatched is true, the rows of s without a
-// match in other are kept, with empty strings in the columns of other.
-func (s SimpleCsv) join(other SimpleCsv, leftField, rightField string, keepUnmatched bool) (SimpleCsv, bool) {
+// RightJoin returns a new csv with the right join of s and other by the
+// column leftField of s and the column rightField of other, which may have
+// different names. Every row of other is in the result: rows with a matching
+// join value in s are joined to all their matches, and rows of other without
+// a match are included with empty strings in the columns of s. The rows of s
+// without a match in other are not in the result.
+//
+// Join values are compared exactly: case matters ("Ana" != "ana").
+// Rows shorter than the join column position are treated as having an empty
+// string in that cell, and cells beyond the header width are not in the
+// result.
+//
+// The result headers are the headers of s followed by the headers of other
+// excluding the join column rightField (the left join column is kept). Non-join
+// columns of other must not share names with columns of s; a collision is
+// rejected so header names stay unique.
+//
+// The result rows are in the order of s, with the rows of other that had no
+// match appended at the end.
+//
+// If leftField or rightField does not exist in its csv, or if the result
+// would have duplicate headers, it returns a copy of s and false. The source
+// csvs are not modified and the result shares no rows with them. When
+// leftField and rightField have the same name, RightJoin is equivalent to
+// RightJoinByField.
+func (s SimpleCsv) RightJoin(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
+	return s.joinAll(other, leftField, rightField, false, true)
+}
+
+// FullJoin returns a new csv with the full (outer) join of s and other by
+// the column leftField of s and the column rightField of other, which may
+// have different names. Every row of s and every row of other is in the
+// result: rows with a matching join value are joined to all their matches,
+// and rows without a match are included with empty strings in the columns of
+// the other side.
+//
+// Join values are compared exactly: case matters ("Ana" != "ana").
+// Rows shorter than the join column position are treated as having an empty
+// string in that cell, and cells beyond the header width are not in the
+// result.
+//
+// The result headers are the headers of s followed by the headers of other
+// excluding the join column rightField (the left join column is kept). Non-join
+// columns of other must not share names with columns of s; a collision is
+// rejected so header names stay unique.
+//
+// The result rows are in the order of s, with the rows of other that had no
+// match appended at the end.
+//
+// If leftField or rightField does not exist in its csv, or if the result
+// would have duplicate headers, it returns a copy of s and false. The source
+// csvs are not modified and the result shares no rows with them. When
+// leftField and rightField have the same name, FullJoin is equivalent to
+// FullJoinByField.
+func (s SimpleCsv) FullJoin(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
+	return s.joinAll(other, leftField, rightField, true, true)
+}
+
+// RightJoinByField is like RightJoin, joining by the column fieldName, which
+// must exist in both csvs.
+func (s SimpleCsv) RightJoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
+	return s.joinAll(other, fieldName, fieldName, false, true)
+}
+
+// FullJoinByField is like FullJoin, joining by the column fieldName, which
+// must exist in both csvs.
+func (s SimpleCsv) FullJoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
+	return s.joinAll(other, fieldName, fieldName, true, true)
+}
+
+// joinAll joins s and other by the column leftField of s and the column
+// rightField of other. If keepLeftUnmatched is true, the rows of s without a
+// match in other are kept, with empty strings in the columns of other. If
+// keepRightUnmatched is true, the rows of other without a match in s are
+// kept, with empty strings in the columns of s, appended after all the rows
+// of s.
+func (s SimpleCsv) joinAll(other SimpleCsv, leftField, rightField string, keepLeftUnmatched, keepRightUnmatched bool) (SimpleCsv, bool) {
 	sPosition := s.GetHeaderPosition(leftField)
 	otherPosition := other.GetHeaderPosition(rightField)
 	if sPosition == -1 || otherPosition == -1 {
@@ -82,13 +155,22 @@ func (s SimpleCsv) join(other SimpleCsv, leftField, rightField string, keepUnmat
 	}
 
 	joined := SimpleCsv{headers}
+	matchedRight := make([]bool, len(other))
 	for i := 1; i < len(s); i++ {
 		matches := otherIndex[joinCell(s[i], sPosition)]
-		if len(matches) == 0 && keepUnmatched {
+		if len(matches) == 0 && keepLeftUnmatched {
 			joined = append(joined, joinRow(s[i], nil, len(s[0]), len(other[0]), otherPosition))
 		}
 		for _, j := range matches {
+			matchedRight[j] = true
 			joined = append(joined, joinRow(s[i], other[j], len(s[0]), len(other[0]), otherPosition))
+		}
+	}
+	if keepRightUnmatched {
+		for j := 1; j < len(other); j++ {
+			if !matchedRight[j] {
+				joined = append(joined, joinRow(nil, other[j], len(s[0]), len(other[0]), otherPosition))
+			}
 		}
 	}
 	return joined, true

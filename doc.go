@@ -495,6 +495,32 @@ second csv:
 
     joined, bothFieldsExist := people.LeftJoin(orders, "id", "customer_id")
 
+RIGHT JOIN
+
+`RightJoin` is like `Join`, but every row of the second csv is in the result:
+rows without a match in the first csv are included with empty cells in the
+columns of the first csv, and rows of the first csv without a match are
+dropped. The rows of the second csv that had no match are appended at the
+end. Use it when the second file is the driver (e.g. a master product list):
+
+    joined, bothFieldsExist := people.RightJoin(orders, "id", "customer_id")
+
+FULL JOIN
+
+`FullJoin` is like `Join`, but every row of both csvs is in the result: rows
+without a match are included with empty cells in the columns of the other
+side. Use it to find unmatched keys on either side without two passes:
+
+    joined, bothFieldsExist := people.FullJoin(orders, "id", "customer_id")
+
+SAME NAME JOIN
+
+`RightJoinByField` and `FullJoinByField` are the same-name variants of
+`RightJoin` and `FullJoin`, like `JoinByField`:
+
+    joined, fieldExistsInBoth := people.RightJoinByField(ages, "ID")
+    joined, fieldExistsInBoth := people.FullJoinByField(ages, "ID")
+
 * BOOLEAN FUNCTIONS *
 
 Use boolean functions AND, OR and NOT to combine indexes and produce other complex indexes that point to rows in the csv. Very useful to produce search results.

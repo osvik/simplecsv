@@ -634,3 +634,543 @@ func TestJoinSourcesUnchanged(t *testing.T) {
 		t.Errorf("mutating failed Join result changed source: %v", s)
 	}
 }
+
+func TestSimpleCsv_RightJoin(t *testing.T) {
+	type args struct {
+		other      SimpleCsv
+		leftField  string
+		rightField string
+	}
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		args  args
+		want  SimpleCsv
+		want1 bool
+	}{
+		{
+			name: "RightJoinKeepsAllRightRows",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+				{"2", "Bob"},
+				{"3", "Cid"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"2", "7"},
+					{"4", "40"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"2", "Bob", "7"},
+				{"", "", "40"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinNoLeftMatches",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"2", "7"},
+					{"3", "30"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"", "", "7"},
+				{"", "", "30"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinDuplicateValues",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+				{"1", "Ann"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "City"},
+					{"1", "Lisbon"},
+					{"1", "Madrid"},
+					{"2", "Porto"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "City"},
+				{"1", "Ana", "Lisbon"},
+				{"1", "Ana", "Madrid"},
+				{"1", "Ann", "Lisbon"},
+				{"1", "Ann", "Madrid"},
+				{"", "", "Porto"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinHeaderOnlyLeft",
+			s: SimpleCsv{
+				{"ID", "Name"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"2", "7"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"", "", "7"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinHeaderOnlyOther",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinCaseMatters",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"ana", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"ANA", "30"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"", "", "30"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinRaggedRows",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{},
+				{"2", "Bob"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"", "99"},
+					{"3", "30"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"", "", "99"},
+				{"", "", "30"},
+			},
+			want1: true,
+		},
+		{
+			name: "RightJoinMissingLeftField",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"1", "30"},
+				},
+				leftField:  "NoField",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			want1: false,
+		},
+		{
+			name: "RightJoinMissingRightField",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"1", "30"},
+				},
+				leftField:  "ID",
+				rightField: "NoField",
+			},
+			want: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			want1: false,
+		},
+		{
+			name: "RightJoinHeaderCollision",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Name"},
+					{"1", "Ana Again"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			want1: false,
+		},
+		{
+			name:  "RightJoinEmptyReceiver",
+			s:     SimpleCsv{},
+			args:  args{other: SimpleCsv{{"ID", "Age"}, {"1", "30"}}, leftField: "ID", rightField: "ID"},
+			want:  SimpleCsv{},
+			want1: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.RightJoin(tt.args.other, tt.args.leftField, tt.args.rightField)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.RightJoin() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.RightJoin() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_FullJoin(t *testing.T) {
+	type args struct {
+		other      SimpleCsv
+		leftField  string
+		rightField string
+	}
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		args  args
+		want  SimpleCsv
+		want1 bool
+	}{
+		{
+			name: "FullJoinMixed",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+				{"2", "Bob"},
+				{"3", "Cid"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"2", "7"},
+					{"4", "40"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"1", "Ana", ""},
+				{"2", "Bob", "7"},
+				{"3", "Cid", ""},
+				{"", "", "40"},
+			},
+			want1: true,
+		},
+		{
+			name: "FullJoinDuplicateValues",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+				{"1", "Ann"},
+				{"2", "Bob"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "City"},
+					{"1", "Lisbon"},
+					{"1", "Madrid"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "City"},
+				{"1", "Ana", "Lisbon"},
+				{"1", "Ana", "Madrid"},
+				{"1", "Ann", "Lisbon"},
+				{"1", "Ann", "Madrid"},
+				{"2", "Bob", ""},
+			},
+			want1: true,
+		},
+		{
+			name: "FullJoinHeaderOnlyOther",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"1", "Ana", ""},
+			},
+			want1: true,
+		},
+		{
+			name: "FullJoinHeaderOnlyReceiver",
+			s: SimpleCsv{
+				{"ID", "Name"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"2", "7"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"", "", "7"},
+			},
+			want1: true,
+		},
+		{
+			name: "FullJoinCaseMatters",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"ana", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"ANA", "30"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name", "Age"},
+				{"ana", "Ana", ""},
+				{"", "", "30"},
+			},
+			want1: true,
+		},
+		{
+			name: "FullJoinMissingLeftField",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"1", "30"},
+				},
+				leftField:  "NoField",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			want1: false,
+		},
+		{
+			name: "FullJoinMissingRightField",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Age"},
+					{"1", "30"},
+				},
+				leftField:  "ID",
+				rightField: "NoField",
+			},
+			want: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			want1: false,
+		},
+		{
+			name: "FullJoinHeaderCollision",
+			s: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			args: args{
+				other: SimpleCsv{
+					{"PersonID", "Name"},
+					{"1", "Ana Again"},
+				},
+				leftField:  "ID",
+				rightField: "PersonID",
+			},
+			want: SimpleCsv{
+				{"ID", "Name"},
+				{"1", "Ana"},
+			},
+			want1: false,
+		},
+		{
+			name:  "FullJoinEmptyReceiver",
+			s:     SimpleCsv{},
+			args:  args{other: SimpleCsv{{"ID", "Age"}, {"1", "30"}}, leftField: "ID", rightField: "ID"},
+			want:  SimpleCsv{},
+			want1: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.FullJoin(tt.args.other, tt.args.leftField, tt.args.rightField)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.FullJoin() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.FullJoin() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+func TestJoinByFieldAliasesEquivalent(t *testing.T) {
+	s := SimpleCsv{
+		{"ID", "Name"},
+		{"1", "Ana"},
+		{"2", "Bob"},
+		{"3", "Cid"},
+	}
+	other := SimpleCsv{
+		{"ID", "Age"},
+		{"2", "7"},
+		{"4", "40"},
+	}
+
+	viaRight, okRight := s.RightJoin(other, "ID", "ID")
+	viaRightByField, okRightByField := s.RightJoinByField(other, "ID")
+	if !okRight || !okRightByField {
+		t.Fatalf("RightJoin/RightJoinByField ok = %v/%v, want true/true", okRight, okRightByField)
+	}
+	if !reflect.DeepEqual(viaRight, viaRightByField) {
+		t.Errorf("RightJoin() = %v, want equal to RightJoinByField() = %v", viaRight, viaRightByField)
+	}
+
+	viaFull, okFull := s.FullJoin(other, "ID", "ID")
+	viaFullByField, okFullByField := s.FullJoinByField(other, "ID")
+	if !okFull || !okFullByField {
+		t.Fatalf("FullJoin/FullJoinByField ok = %v/%v, want true/true", okFull, okFullByField)
+	}
+	if !reflect.DeepEqual(viaFull, viaFullByField) {
+		t.Errorf("FullJoin() = %v, want equal to FullJoinByField() = %v", viaFull, viaFullByField)
+	}
+}
+
+func TestRightJoinSourcesUnchanged(t *testing.T) {
+	s := SimpleCsv{{"ID", "Name"}, {"1", "Ana"}}
+	other := SimpleCsv{{"PersonID", "Age"}, {"1", "30"}, {"2", "40"}}
+	sCopy := SimpleCsv{{"ID", "Name"}, {"1", "Ana"}}
+	otherCopy := SimpleCsv{{"PersonID", "Age"}, {"1", "30"}, {"2", "40"}}
+
+	joined, ok := s.RightJoin(other, "ID", "PersonID")
+	if !ok {
+		t.Fatalf("RightJoin() ok = false, want true")
+	}
+	if !reflect.DeepEqual(s, sCopy) {
+		t.Errorf("RightJoin() modified the source csv: %v", s)
+	}
+	if !reflect.DeepEqual(other, otherCopy) {
+		t.Errorf("RightJoin() modified the other csv: %v", other)
+	}
+
+	// mutating the result must not change the sources
+	joined[0][0] = "CHANGED"
+	joined[1][0] = "CHANGED"
+	joined[1][2] = "CHANGED"
+	if !reflect.DeepEqual(s, sCopy) {
+		t.Errorf("mutating the right join result changed the source csv: %v", s)
+	}
+	if !reflect.DeepEqual(other, otherCopy) {
+		t.Errorf("mutating the right join result changed the other csv: %v", other)
+	}
+
+	full, ok := s.FullJoin(other, "ID", "PersonID")
+	if !ok {
+		t.Fatalf("FullJoin() ok = false, want true")
+	}
+	full[0][0] = "CHANGED"
+	full[2][0] = "CHANGED"
+	full[2][2] = "CHANGED"
+	if !reflect.DeepEqual(s, sCopy) {
+		t.Errorf("mutating the full join result changed the source csv: %v", s)
+	}
+	if !reflect.DeepEqual(other, otherCopy) {
+		t.Errorf("mutating the full join result changed the other csv: %v", other)
+	}
+
+	failed, ok := s.RightJoin(other, "NoField", "PersonID")
+	if ok {
+		t.Fatalf("RightJoin() ok = true, want false for a missing field")
+	}
+	if !reflect.DeepEqual(failed, sCopy) {
+		t.Errorf("RightJoin() = %v, want the unchanged csv %v", failed, sCopy)
+	}
+	failed[0][0] = "CHANGED"
+	if !reflect.DeepEqual(s, sCopy) {
+		t.Errorf("mutating failed RightJoin result changed source: %v", s)
+	}
+}
