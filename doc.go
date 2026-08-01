@@ -510,6 +510,35 @@ between: the header and data cells of the moved column move together:
 `newIndex` is out of range. Moving a column to its own position is a no-op
 and succeeds.
 
+SPLIT A FIELD
+
+`SplitField` replaces the column with the header name `name` by
+`len(newNames)` new columns in its position. Every data cell is split on
+`sep` with `strings.Split`, and the parts fill the new columns in order: if
+a cell has fewer parts than `newNames`, the remaining new columns get empty
+cells; if it has more parts, the extra parts are dropped. The original
+column is removed, so a new name may reuse it but must not collide with any
+other header:
+
+    x, wasSplit = x.SplitField("coord", ",", []string{"lat", "lon"})
+    x, wasSplit = x.SplitField("last;first", ";", []string{"last", "first"})
+
+`wasSplit` is false if the csv is empty, the field name does not exist,
+`newNames` is empty or contains duplicates, or a new name collides with
+another header.
+
+COMBINE FIELDS
+
+`CombineFields` appends a column with the header name `as` whose data cells
+join the values of the named columns with `sep` (via `strings.Join`). The
+source columns stay in place:
+
+    x, wasCombined = x.CombineFields([]string{"first", "last"}, " ", "full_name")
+    x, wasCombined = x.CombineFields([]string{"country", "sku"}, "-", "country_sku")
+
+`wasCombined` is false if the csv is empty, `names` is empty, a name does
+not exist, `names` repeats a field, or `as` already exists as a header.
+
 * FIND *
 
 FIND IN COLUMN
