@@ -31,6 +31,30 @@ func (s SimpleCsv) GetDataRows() [][]string {
 	return dataRows
 }
 
+// EachDataRow calls fn for each data row (rowIndex >= 1), in csv order,
+// with a copy of the row and a map view of it (header name to cell value).
+// The row is a copy, so mutating it inside fn does not affect the csv; the
+// map is rebuilt per row and is independent too. fn may return false to
+// stop the iteration early. The header row is never passed to fn: an empty
+// csv or a csv with only the header row calls fn zero times.
+func (s SimpleCsv) EachDataRow(fn func(rowIndex int, row []string, asMap map[string]string) bool) {
+	headers := s.GetHeaders()
+	for i := 1; i < len(s); i++ {
+		row := copyRow(s[i])
+		rowAsMap := make(map[string]string, len(headers))
+		for k, v := range headers {
+			if k < len(row) {
+				rowAsMap[v] = row[k]
+			} else {
+				rowAsMap[v] = ""
+			}
+		}
+		if !fn(i, row, rowAsMap) {
+			return
+		}
+	}
+}
+
 // Head returns a new csv with the header row and the first n data rows, or
 // all the data rows if there are fewer than n. If n is negative or zero,
 // the result has no data rows (the header row only, if present). The

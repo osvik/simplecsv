@@ -561,6 +561,66 @@ func TestSimpleCsv_GetDataRows(t *testing.T) {
 	}
 }
 
+type eachDataRowVisit struct {
+	rowIndex int
+	row      []string
+	asMap    map[string]string
+}
+
+func TestSimpleCsv_EachDataRow(t *testing.T) {
+	tests := []struct {
+		name   string
+		s      SimpleCsv
+		stopAt int
+		want   []eachDataRowVisit
+	}{
+		{name: "EachDataRowVisitsAll",
+			want: []eachDataRowVisit{
+				{rowIndex: 1, row: []string{"Moo", "foo", "soo"}, asMap: map[string]string{"Ann": "Moo", "Ban": "foo", "Cann": "soo"}},
+				{rowIndex: 2, row: []string{"Ah", "Eh", "Ih"}, asMap: map[string]string{"Ann": "Ah", "Ban": "Eh", "Cann": "Ih"}},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+				{"Moo", "foo", "soo"},
+				{"Ah", "Eh", "Ih"},
+			},
+		},
+		{name: "EachDataRowStopsEarly",
+			stopAt: 1,
+			want: []eachDataRowVisit{
+				{rowIndex: 1, row: []string{"Moo", "foo", "soo"}, asMap: map[string]string{"Ann": "Moo", "Ban": "foo", "Cann": "soo"}},
+			},
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+				{"Moo", "foo", "soo"},
+				{"Ah", "Eh", "Ih"},
+			},
+		},
+		{name: "EachDataRowHeaderOnly",
+			want: []eachDataRowVisit{},
+			s: SimpleCsv{
+				{"Ann", "Ban", "Cann"},
+			},
+		},
+		{name: "EachDataRowEmpty",
+			want: []eachDataRowVisit{},
+			s:    SimpleCsv{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := []eachDataRowVisit{}
+			tt.s.EachDataRow(func(rowIndex int, row []string, asMap map[string]string) bool {
+				got = append(got, eachDataRowVisit{rowIndex, row, asMap})
+				return tt.stopAt == 0 || len(got) < tt.stopAt
+			})
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.EachDataRow() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSimpleCsv_Head(t *testing.T) {
 	type args struct {
 		n int
@@ -1092,6 +1152,15 @@ func TestRowHelpersDoNotMutateSource(t *testing.T) {
 	gotData[0][0] = "changed"
 	if !reflect.DeepEqual(s, want) {
 		t.Errorf("mutating GetDataRows result changed source: %v", s)
+	}
+
+	s.EachDataRow(func(rowIndex int, row []string, asMap map[string]string) bool {
+		row[0] = "changed"
+		asMap["A"] = "changed"
+		return true
+	})
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating row or map inside EachDataRow changed source: %v", s)
 	}
 
 	gotHead := s.Head(1)

@@ -265,6 +265,18 @@ Get all the data rows as copies (the header row is not included; changes to the 
 dataRows := x.GetDataRows()
 ```
 
+Iterate over the data rows without touching the header: `EachDataRow` calls `fn` once per data row, in csv order, with the row index (starting at 1), a copy of the row, and a map view of it (header name to cell value). Mutating the row or the map inside `fn` does not affect the csv. `fn` may return `false` to stop the iteration early:
+
+```go
+x.EachDataRow(func(rowIndex int, row []string, asMap map[string]string) bool {
+    if asMap["status"] == "stop" {
+        return false // stop the iteration
+    }
+    fmt.Printf("row %d: %v\n", rowIndex, row)
+    return true
+})
+```
+
 #### Slice
 
 `Head` returns the header row plus the first `n` data rows (or all of them if there are fewer). `n` negative or zero means no data rows:
