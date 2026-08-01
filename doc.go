@@ -437,6 +437,28 @@ SORT AN INDEX
         return age >= 18
     }, true)
 
+FIELD FILTERS
+
+`FilterByField` keeps the data rows where the predicate returns true for the
+named column. The header cell is never passed to the predicate, and the
+field name is used instead of a column index:
+
+    adults, wasFiltered := x.FilterByField("age", func(value string) bool {
+        n, _ := strconv.Atoi(value)
+        return n >= 18
+    })
+
+`Where` keeps the data rows where the named column is exactly equal to
+`value` (case-sensitive). `wasWhere` is false if the csv is empty or the
+field name does not exist:
+
+    active, wasWhere := x.Where("status", "active")
+
+`WhereFold` is the same but case-insensitive: `Active`, `active` and
+`ACTIVE` all match:
+
+    active, wasWhereFold := x.WhereFold("status", "active")
+
 * JOIN *
 
 INNER JOIN
@@ -454,6 +476,24 @@ LEFT JOIN
 `LeftJoinByField` is like `JoinByField`, but the rows of the first csv without a match in the second one are also in the result, with empty cells in the columns of the second csv:
 
     joined, fieldExistsInBoth := people.LeftJoinByField(ages, "ID")
+
+JOIN ON DIFFERENT KEY NAMES
+
+Real files rarely share the same key name (`id` vs `customer_id`). `Join`
+and `LeftJoin` join by one field name per csv, so no rename is needed: the
+result is the same as joining on a common name. The join column of the
+second csv is dropped from the result; the join column of the first csv is
+kept.
+
+    orders, _ := simplecsv.ReadCsvFile("orders.csv") // columns: id, amount
+    joined, bothFieldsExist := people.Join(orders, "id", "customer_id")
+
+`bothFieldsExist` is false if one of the fields does not exist in its csv.
+`LeftJoin` is like `Join`, but the rows of the first csv without a match in
+the second one are also in the result, with empty cells in the columns of the
+second csv:
+
+    joined, bothFieldsExist := people.LeftJoin(orders, "id", "customer_id")
 
 * BOOLEAN FUNCTIONS *
 

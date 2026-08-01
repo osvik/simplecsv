@@ -18,21 +18,52 @@ package simplecsv
 // duplicate headers, it returns a copy of s and false. The source csvs are not
 // modified and the result shares no rows with them.
 func (s SimpleCsv) JoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
-	return s.joinByField(other, fieldName, false)
+	return s.join(other, fieldName, fieldName, false)
 }
 
 // LeftJoinByField is like JoinByField, but the rows of s without a match in
 // other are also in the result, with empty strings in the columns of other.
 func (s SimpleCsv) LeftJoinByField(other SimpleCsv, fieldName string) (SimpleCsv, bool) {
-	return s.joinByField(other, fieldName, true)
+	return s.join(other, fieldName, fieldName, true)
 }
 
-// joinByField joins s and other by the column fieldName. If keepUnmatched is
-// true, the rows of s without a match in other are kept, with empty strings
-// in the columns of other.
-func (s SimpleCsv) joinByField(other SimpleCsv, fieldName string, keepUnmatched bool) (SimpleCsv, bool) {
-	sPosition := s.GetHeaderPosition(fieldName)
-	otherPosition := other.GetHeaderPosition(fieldName)
+// Join returns a new csv with the inner join of s and other by the column
+// leftField of s and the column rightField of other, which may have different
+// names. Only the rows whose join value exists in both csvs are in the
+// result. If the same join value shows up more than once, all combinations
+// of rows are in the result.
+//
+// Join values are compared exactly: case matters ("Ana" != "ana").
+// Rows shorter than the join column position are treated as having an empty
+// string in that cell, and cells beyond the header width are not in the
+// result.
+//
+// The result headers are the headers of s followed by the headers of other
+// excluding the join column rightField (the left join column is kept). Non-join
+// columns of other must not share names with columns of s; a collision is
+// rejected so header names stay unique.
+//
+// If leftField or rightField does not exist in its csv, or if the result
+// would have duplicate headers, it returns a copy of s and false. The source
+// csvs are not modified and the result shares no rows with them. When
+// leftField and rightField have the same name, Join is equivalent to
+// JoinByField.
+func (s SimpleCsv) Join(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
+	return s.join(other, leftField, rightField, false)
+}
+
+// LeftJoin is like Join, but the rows of s without a match in other are also
+// in the result, with empty strings in the columns of other.
+func (s SimpleCsv) LeftJoin(other SimpleCsv, leftField, rightField string) (SimpleCsv, bool) {
+	return s.join(other, leftField, rightField, true)
+}
+
+// join joins s and other by the column leftField of s and the column
+// rightField of other. If keepUnmatched is true, the rows of s without a
+// match in other are kept, with empty strings in the columns of other.
+func (s SimpleCsv) join(other SimpleCsv, leftField, rightField string, keepUnmatched bool) (SimpleCsv, bool) {
+	sPosition := s.GetHeaderPosition(leftField)
+	otherPosition := other.GetHeaderPosition(rightField)
 	if sPosition == -1 || otherPosition == -1 {
 		return s.fail()
 	}
