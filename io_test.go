@@ -100,8 +100,18 @@ func TestMustCreateEmptyCsvPanics(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			defer func() {
-				if r := recover(); r == nil {
+				r := recover()
+				if r == nil {
 					t.Errorf("MustCreateEmptyCsv(%v) did not panic", tt.headers)
+					return
+				}
+				msg, ok := r.(error)
+				if !ok {
+					t.Errorf("MustCreateEmptyCsv(%v) panic = %v (%T), want error", tt.headers, r, r)
+					return
+				}
+				if !strings.HasPrefix(msg.Error(), "simplecsv:") {
+					t.Errorf("MustCreateEmptyCsv(%v) panic = %q, want prefix simplecsv:", tt.headers, msg.Error())
 				}
 			}()
 			_ = MustCreateEmptyCsv(tt.headers)
@@ -135,9 +145,12 @@ func TestReadCsvFile(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, got1 := ReadCsvFile(tt.args.filename)
+			got, got1 := ReadCsvFile(tt.args.filename)
 			if got1 != tt.want1 {
 				t.Errorf("ReadCsvFile() got1 = %v, want %v", got1, tt.want1)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("ReadCsvFile() got = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -338,6 +351,16 @@ func TestSimpleCsv_WriteCsvFile(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.s.WriteCsvFile(tt.args.filename); got != tt.want {
 				t.Errorf("SimpleCsv.WriteCsvFile() = %v, want %v", got, tt.want)
+			}
+			if !tt.want {
+				return
+			}
+			got, ok := ReadCsvFile(tt.args.filename)
+			if !ok {
+				t.Fatalf("ReadCsvFile() after WriteCsvFile() ok = false, want true")
+			}
+			if !reflect.DeepEqual(got, tt.s) {
+				t.Errorf("round-trip after WriteCsvFile() = %v, want %v", got, tt.s)
 			}
 		})
 	}

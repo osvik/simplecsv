@@ -17,8 +17,15 @@ func TestReadCsvFileE(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadCsvFileE() unexpected error = %v", err)
 	}
-	if s.GetNumberRows() != 5 {
-		t.Errorf("ReadCsvFileE() rows = %v, want 5", s.GetNumberRows())
+	want := SimpleCsv{
+		{"Nome", "Email", "Telefono"},
+		{"Osvaldo", "osvaldo@test.com", "111"},
+		{"Isabel", "isabel@test.com", "222"},
+		{"Carlos", "carlos@test.com", "333"},
+		{"Marisa", "marisa@test.com", "444"},
+	}
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("ReadCsvFileE() = %v, want %v", s, want)
 	}
 
 	s, err = ReadCsvFileE("doesntexist.csv")
@@ -32,8 +39,16 @@ func TestReadCsvFileE(t *testing.T) {
 
 func TestWriteCsvFileE(t *testing.T) {
 	s := SimpleCsv{{"A", "B"}, {"1", "2"}}
-	if err := s.WriteCsvFileE(filepath.Join(t.TempDir(), "write_e.csv")); err != nil {
+	path := filepath.Join(t.TempDir(), "write_e.csv")
+	if err := s.WriteCsvFileE(path); err != nil {
 		t.Errorf("WriteCsvFileE() unexpected error = %v", err)
+	}
+	got, err := ReadCsvFileE(path)
+	if err != nil {
+		t.Fatalf("ReadCsvFileE() after WriteCsvFileE: %v", err)
+	}
+	if !reflect.DeepEqual(got, s) {
+		t.Errorf("round-trip after WriteCsvFileE() = %v, want %v", got, s)
 	}
 	if err := s.WriteCsvFileE("nonexistent-dir/file.csv"); err == nil {
 		t.Errorf("WriteCsvFileE() expected an error for an invalid path")

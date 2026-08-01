@@ -460,7 +460,7 @@ func TestSimpleCsv_DeleteRow(t *testing.T) {
 				rowNumber: 10,
 			},
 		},
-		{name: "DeleteRow2",
+		{name: "DeleteRowNegative",
 			want: SimpleCsv{
 				{"Ann", "Ban", "Cann"},
 				{"Moo", "foo", "soo"},
