@@ -779,6 +779,32 @@ headers would collide:
     emails, _ := simplecsv.ReadCsvFile("emails.csv")       // columns: email, verified
     merged, wasMerged := customers.MergeColumns(emails)
 
+DIFF
+
+"What changed between yesterday's export and today's?" `DiffByKey` compares
+the data rows of s (left) and other (right), keyed by the values of the
+column with the header name key. It returns three new csvs:
+
+- `added`: the data rows of other whose key is not present in s, with
+  other's header row
+- `removed`: the data rows of s whose key is not present in other, with
+  s's header row
+- `changed`: the data rows of s whose key is present in other but whose
+  full row differs, with s's header row and s's values (join on the key if
+  you need the right-side values)
+
+Each result keeps the rows in order of appearance in its source csv and is
+an independent csv, so it can be written out or inspected on its own. The
+key values must be unique within each csv: a key repeated in s or in other
+makes the diff ambiguous, and it returns nil, nil, nil and false. It also
+returns nil, nil, nil and false if either csv is empty or the key is not a
+header name in either csv. A csv with only the header row is a valid input:
+all the other side's data rows are then `added` or `removed`:
+
+    yesterday, _ := simplecsv.ReadCsvFile("yesterday.csv")
+    today, _ := simplecsv.ReadCsvFile("today.csv")
+    added, removed, changed, ok := yesterday.DiffByKey(today, "id")
+
 * ERROR VARIANTS *
 
 A boolean `ok` tells you that something failed but not why: "did the join

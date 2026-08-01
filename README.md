@@ -831,6 +831,18 @@ merged, wasMerged := customers.MergeColumns(emails)
 
 `wasMerged` is false if a csv is empty, the row counts differ, or the result headers would collide.
 
+### Diff
+
+"What changed between yesterday's export and today's?" `DiffByKey` compares the data rows of two csvs keyed by a column. `added` are the data rows of the second csv whose key is not in the first, `removed` are the data rows of the first csv whose key is not in the second, and `changed` are the data rows of the first csv whose key exists in the second but whose full row differs. `changed` keeps the first csv's headers and values; join on the key if you need the second csv's values:
+
+```go
+yesterday, _ := simplecsv.ReadCsvFile("yesterday.csv")
+today, _ := simplecsv.ReadCsvFile("today.csv")
+added, removed, changed, ok := yesterday.DiffByKey(today, "id")
+```
+
+Each result keeps the rows in order of appearance in its source csv and is an independent csv, so it can be written out or inspected on its own. The key values must be unique within each csv: a key repeated in either csv makes the diff ambiguous and `ok` is false. `ok` is also false if either csv is empty or the key is not a header of either csv. A csv with only the header row is a valid input: all the other side's data rows are then `added` or `removed`.
+
 ### Error variants
 
 A boolean `ok` tells you that something failed but not *why*: "did the join fail because a field is missing or because the result headers would collide?" The `E` variants of the functions where the reason matters most return an `error` instead, with a message prefixed with `simplecsv:` that describes the problem. The bool-returning functions are unchanged, and the `E` variants return the same csv the bool variants return on failure (an independent copy of the receiver for methods; `nil` for `ConcatE` / `ConcatByNameE`):
