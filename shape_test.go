@@ -2,6 +2,7 @@ package simplecsv
 
 import (
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -209,6 +210,121 @@ func TestSimpleCsv_AddColumnByField(t *testing.T) {
 			}
 			if got1 != tt.want1 {
 				t.Errorf("SimpleCsv.AddColumnByField() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_AddComputedColumn(t *testing.T) {
+	type args struct {
+		columnName string
+		fn         func(row map[string]string) string
+	}
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		args  args
+		want  SimpleCsv
+		want1 bool
+	}{
+		{
+			name: "AddComputedColumnFromTwoFields",
+			want: SimpleCsv{
+				{"first", "last", "full_name"},
+				{"Ana", "Lopez", "Ana Lopez"},
+				{"Bob", "Smith", "Bob Smith"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"first", "last"},
+				{"Ana", "Lopez"},
+				{"Bob", "Smith"},
+			},
+			args: args{
+				columnName: "full_name",
+				fn: func(row map[string]string) string {
+					return row["first"] + " " + row["last"]
+				},
+			},
+		},
+		{
+			name: "AddComputedColumnArithmetic",
+			want: SimpleCsv{
+				{"price", "qty", "total"},
+				{"2.5", "4", "10"},
+				{"3", "7", "21"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"price", "qty"},
+				{"2.5", "4"},
+				{"3", "7"},
+			},
+			args: args{
+				columnName: "total",
+				fn: func(row map[string]string) string {
+					p, _ := strconv.ParseFloat(row["price"], 64)
+					q, _ := strconv.ParseFloat(row["qty"], 64)
+					return strconv.FormatFloat(p*q, 'f', -1, 64)
+				},
+			},
+		},
+		{
+			name: "AddComputedColumnHeaderOnly",
+			want: SimpleCsv{
+				{"first", "full_name"},
+			},
+			want1: true,
+			s: SimpleCsv{
+				{"first"},
+			},
+			args: args{
+				columnName: "full_name",
+				fn: func(row map[string]string) string {
+					t.Fatalf("fn must not be called on a header-only csv")
+					return ""
+				},
+			},
+		},
+		{
+			name:  "AddComputedColumnEmptyCsv",
+			want:  SimpleCsv{},
+			want1: false,
+			s:     SimpleCsv{},
+			args: args{
+				columnName: "full_name",
+				fn: func(row map[string]string) string {
+					return "x"
+				},
+			},
+		},
+		{
+			name: "AddComputedColumnDuplicateName",
+			want: SimpleCsv{
+				{"first", "last"},
+				{"Ana", "Lopez"},
+			},
+			want1: false,
+			s: SimpleCsv{
+				{"first", "last"},
+				{"Ana", "Lopez"},
+			},
+			args: args{
+				columnName: "first",
+				fn: func(row map[string]string) string {
+					return "x"
+				},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.AddComputedColumn(tt.args.columnName, tt.args.fn)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.AddComputedColumn() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.AddComputedColumn() got1 = %v, want %v", got1, tt.want1)
 			}
 		})
 	}
@@ -528,6 +644,32 @@ func TestShapeOpsResultsAreIndependent(t *testing.T) {
 		t.Errorf("mutating AddColumnByField result changed source: %v", s)
 	}
 
+	got, ok = s.AddComputedColumn("X", func(row map[string]string) string {
+		return row["A"] + row["B"]
+	})
+	if !ok {
+		t.Fatalf("AddComputedColumn() ok = false, want true")
+	}
+	got[0][0] = "CHANGED"
+	got[1][0] = "CHANGED"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating AddComputedColumn result changed source: %v", s)
+	}
+
+	got, ok = s.AddComputedColumn("X", func(row map[string]string) string {
+		row["A"] = "MUTATED"
+		return row["A"] + row["B"]
+	})
+	if !ok {
+		t.Fatalf("AddComputedColumn() ok = false, want true")
+	}
+	if got[1][3] != "MUTATED2" || got[2][3] != "MUTATED5" {
+		t.Errorf("AddComputedColumn() fn result = %v, %v, want MUTATED2, MUTATED5", got[1][3], got[2][3])
+	}
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating the row map inside AddComputedColumn changed source: %v", s)
+	}
+
 	got, ok = s.RenameHeaders(map[string]string{"A": "X"})
 	if !ok {
 		t.Fatalf("RenameHeaders() ok = false, want true")
@@ -563,6 +705,17 @@ func TestShapeOpsResultsAreIndependent(t *testing.T) {
 	failed[0][0] = "CHANGED"
 	if !reflect.DeepEqual(s, want) {
 		t.Errorf("mutating failed AddColumnByField result changed source: %v", s)
+	}
+
+	failed, ok = s.AddComputedColumn("A", func(row map[string]string) string {
+		return "x"
+	})
+	if ok || !reflect.DeepEqual(failed, want) {
+		t.Fatalf("AddComputedColumn() = %v, %v, want unchanged copy, false", failed, ok)
+	}
+	failed[0][0] = "CHANGED"
+	if !reflect.DeepEqual(s, want) {
+		t.Errorf("mutating failed AddComputedColumn result changed source: %v", s)
 	}
 
 	failed, ok = s.RenameHeaders(map[string]string{"No": "X"})

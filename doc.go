@@ -465,6 +465,24 @@ header row takes an empty values slice. The values are copied:
 `wasAdded` is false if the csv is empty, the column name already exists or
 the length of the values slice does not match the number of data rows.
 
+COMPUTE FROM ROW MAP
+
+`AddComputedColumn` appends a column whose data cells are computed by a
+function from the values of the other columns. The function is called once
+per data row, in csv order, with a map from header name to cell value: the
+map is built fresh for every row and is a copy, so the callback can read
+field names instead of column indexes, and mutating the map does not affect
+the csv. The string the function returns becomes the cell of the new
+column:
+
+    x, wasComputed = x.AddComputedColumn("full_name", func(row map[string]string) string {
+        return row["first"] + " " + row["last"]
+    })
+
+`wasComputed` is false if the csv is empty or the column name already
+exists; in that case a copy of the csv is returned. A csv with only the
+header row takes the new header cell only and the function is not called.
+
 RENAME BATCH
 
 `RenameHeaders` renames several headers in one call. Every key of the map

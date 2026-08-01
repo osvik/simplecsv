@@ -50,6 +50,37 @@ func (s SimpleCsv) AddColumnByField(columnName string, values []string) (SimpleC
 	return newCsv, true
 }
 
+// AddComputedColumn appends a column with the header name columnName whose
+// data cells are computed by fn from the values of the other columns, and
+// returns a new csv. fn is called once per data row, in csv order, with a
+// map from header name to cell value: the map is built fresh for every row
+// and is a copy, so the callback can read field names instead of column
+// indexes, and mutating the map does not affect the csv. The string fn
+// returns becomes the cell of the new column. A csv with only the header
+// row takes the new header cell only and fn is not called. The original
+// csv is not modified and the result shares no data with it. If the csv is
+// empty or the column name already exists, it returns a copy of the csv
+// and false.
+func (s SimpleCsv) AddComputedColumn(columnName string, fn func(row map[string]string) string) (SimpleCsv, bool) {
+	if len(s) == 0 || s.GetHeaderPosition(columnName) != -1 {
+		return s.fail()
+	}
+	newCsv := make(SimpleCsv, len(s))
+	newCsv[0] = append(copyRow(s[0]), columnName)
+	headers := s[0]
+	for i := 1; i < len(s); i++ {
+		rowMap := make(map[string]string, len(headers))
+		for j, h := range headers {
+			rowMap[h] = s[i][j]
+		}
+		newRow := make([]string, len(s[i])+1)
+		copy(newRow, s[i])
+		newRow[len(s[i])] = fn(rowMap)
+		newCsv[i] = newRow
+	}
+	return newCsv, true
+}
+
 // RenameHeaders renames several headers in one call and returns a new csv.
 // Every key of pairs must be an existing header, and the result must not
 // contain duplicate header names: a rename fails if a key does not exist,
