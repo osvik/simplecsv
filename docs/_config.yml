@@ -1,0 +1,23 @@
+title: simplecsv
+description: A small, immutable Go library for transforming, combining, and inspecting CSV files in command-line tools.
+url: "https://osvik.github.io"
+baseurl: "/simplecsv"
+repository: "osvik/simplecsv"
+lang: en
+markdown: kramdown
+highlighter: rouge
+permalink: pretty
+
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+exclude:
+  - Gemfile
+  - Gemfile.lock

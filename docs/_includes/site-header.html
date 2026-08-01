@@ -1,0 +1,27 @@
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="{{ '/' | relative_url }}" aria-label="simplecsv home">
+      <span class="brand-mark" aria-hidden="true">sc</span>
+      <span class="brand-name">simplecsv</span>
+    </a>
+
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
+      <span class="sr-only">Toggle navigation</span>
+      <span class="menu-toggle-line"></span>
+      <span class="menu-toggle-line"></span>
+    </button>
+
+    <nav id="site-navigation" class="site-nav" aria-label="Primary navigation">
+      {% for item in site.data.navigation %}
+        {% assign active = false %}
+        {% if page.url == item.url %}
+          {% assign active = true %}
+        {% elsif item.url == '/recipes/' and page.url contains '/recipes/' %}
+          {% assign active = true %}
+        {% endif %}
+        <a class="nav-link{% if active %} is-active{% endif %}" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+      {% endfor %}
+      <a class="nav-github" href="https://github.com/osvik/simplecsv">GitHub <span aria-hidden="true">-&gt;</span></a>
+    </nav>
+  </div>
+</header>
