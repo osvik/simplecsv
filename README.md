@@ -347,6 +347,31 @@ counts, wasRead := x.ValueCounts("Country")
 
 The original csv is not modified. `wasRead` is false if the csv is empty or the field name does not exist; in that case a copy of the csv is returned.
 
+### Group by
+
+`GroupBy` collapses the data rows into one output row per group, where a group is all the data rows whose key fields have the same values. The output header row is the key field names followed by the `As` name of each aggregation; each output data row is the key values followed by one cell per aggregation. Groups appear in order of first occurrence:
+
+```go
+var summary simplecsv.SimpleCsv
+var wasGrouped bool
+summary, wasGrouped = sales.GroupBy(
+	[]string{"country"},
+	[]simplecsv.Agg{{Op: simplecsv.AggCount, As: "orders"}, {Field: "amount", Op: simplecsv.AggSum, As: "total"}},
+)
+```
+
+An aggregation is `Field` (the source column, ignored for `AggCount`), `Op` (the operation) and `As` (the output header, which must be unique among the key names and the other `As` names). The operations are:
+
+* `AggCount` — counts the data rows of the group. `Field` may be empty.
+* `AggSum` — adds the `Field` cells parsed with `strconv.ParseFloat`; cells that don't parse as numbers count as `0`.
+* `AggMin` / `AggMax` — the smallest / largest finite numeric `Field` cell; a group without finite numeric cells produces an empty cell.
+* `AggFirst` / `AggLast` — the `Field` value of the first / last data row of the group.
+* `AggJoin` — the non-empty `Field` values of the group joined with `,`.
+
+Numeric results are formatted with `strconv.FormatFloat(f, 'f', -1, 64)`, so integers have no decimal noise.
+
+`wasGrouped` is false if the csv is empty, no keys or no aggregations are given, a key or aggregation field does not exist, an `As` name is empty or duplicates another key or `As` name, or an aggregation operation is not one of the `AggOp` constants; in that case a copy of the csv is returned.
+
 ### Column
 
 #### Add

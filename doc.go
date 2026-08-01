@@ -302,6 +302,45 @@ The header cell is never counted and the original csv is not modified:
 `wasRead` is false if the csv is empty or the field name does not exist; in
 that case a copy of the csv is returned.
 
+* GROUP BY *
+
+`GroupBy` collapses the data rows into one output row per group, where a
+group is all the data rows whose key fields have the same values. The
+output header row is the key field names followed by the `As` name of each
+aggregation; each output data row is the key values followed by one cell
+per aggregation. Groups appear in order of first occurrence:
+
+    type Agg struct {
+        Field string // source column; ignored for AggCount
+        Op    AggOp
+        As    string // output header; required; must be unique among keys+As
+    }
+
+The aggregation operations are:
+
+- `AggCount` counts the data rows of the group. `Field` is ignored and may
+  be empty.
+- `AggSum` adds the `Field` cells parsed with `strconv.ParseFloat`; cells
+  that don't parse as numbers count as 0.
+- `AggMin` / `AggMax` use only finite numeric cells (NaN and infinities are
+  skipped); a group without any finite numeric cell produces an empty cell.
+- `AggFirst` / `AggLast` take the `Field` value of the first and last data
+  row of the group.
+- `AggJoin` joins the non-empty `Field` values of the group with ",".
+
+Numeric results are formatted with `strconv.FormatFloat(f, 'f', -1, 64)`,
+so integers have no decimal noise:
+
+    summary, wasGrouped := sales.GroupBy(
+        []string{"country"},
+        []Agg{{Op: AggCount, As: "orders"}, {Field: "amount", Op: AggSum, As: "total"}},
+    )
+
+`wasGrouped` is false if the csv is empty, no keys or no aggregations are
+given, a key or aggregation field does not exist, an `As` name is empty or
+duplicates another key or `As` name, or an aggregation operation is not one
+of the `AggOp` constants; in that case a copy of the csv is returned.
+
 * CELLS *
 
 GET
