@@ -301,6 +301,22 @@ x, wasAppended = x.AppendRows(anotherCsv)
 combined, ok := simplecsv.Concat(day1, day2, day3)
 ```
 
+#### Deduplicate
+
+`Unique` removes exact duplicate data rows: for each full row (all columns) only the first occurrence is kept, in csv order. The header row is kept:
+
+```go
+unique := x.Unique()
+```
+
+`UniqueByFields` removes data rows that share the same key built from the named columns; the first row per key is kept. `wasUnique` is false if the csv is empty, no fields are given, or a field name does not exist:
+
+```go
+var wasUnique bool
+onePerEmail, wasUnique = x.UniqueByFields("email")
+onePerCountryCity, wasUnique = x.UniqueByFields("country", "city")
+```
+
 ### Column
 
 #### Add
