@@ -560,10 +560,6 @@ button {
   border-radius: 5px;
 }
 
-.feature-card:nth-child(2) {
-  transform: translateY(26px);
-}
-
 .feature-card:nth-child(3) {
   background: var(--green);
   border-color: var(--ink);
@@ -572,14 +568,6 @@ button {
 .feature-card:nth-child(4) {
   background: var(--ink);
   border-color: var(--ink);
-}
-
-.feature-card:nth-child(5) {
-  transform: translateY(-19px);
-}
-
-.feature-card:nth-child(6) {
-  transform: translateY(7px);
 }
 
 .feature-index {
