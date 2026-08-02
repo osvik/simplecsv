@@ -18,3 +18,8 @@
 # go tool cover -func=coverage.out
 # go tool cover -html=coverage.out
 coverage.out
+
+# Jekyll cache and site
+.jekyll-cache/
+_site/
+
