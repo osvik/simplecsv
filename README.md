@@ -1,6 +1,6 @@
 # Simplecsv
 
-The **Go** package **simplecsv** is a simple mini-library to handle **csv** files. I'm building it to help me writing small command line scripts. Maybe it's useful to someone else as well.
+The **Go** package **simplecsv** is a library to handle **csv** files without using a database.
 
 **Some notes:**
 
