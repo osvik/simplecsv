@@ -331,6 +331,22 @@ The header cell is never counted and the original csv is not modified:
 `wasRead` is false if the csv is empty or the field name does not exist; in
 that case a copy of the csv is returned.
 
+`FacetCount` returns a map that counts how many times each string appears in
+the data cells of a column. The header cell is never counted. Case does not
+matter by default: `Foo`, `foo` and `FOO` are counted together under the
+lower-case key `foo`:
+
+    counts, wasRead := x.FacetCount("Country")
+
+`wasRead` is false if the csv is empty, the field name is empty, or the
+field name does not exist; in that case an empty map is returned. A csv
+with only the header row returns an empty map and true.
+
+`FacetCountCaseSensitive` is the same but case matters: `Foo`, `foo` and
+`FOO` are counted as separate entries:
+
+    counts, wasRead = x.FacetCountCaseSensitive("Country")
+
 * GROUP BY *
 
 `GroupBy` collapses the data rows into one output row per group, where a

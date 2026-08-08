@@ -114,6 +114,8 @@ description: A practical map of simplecsv APIs grouped by the job they solve.
             <li><code>UniqueByFields</code></li>
             <li><code>Distinct</code></li>
             <li><code>ValueCounts</code></li>
+            <li><code>FacetCount</code></li>
+            <li><code>FacetCountCaseSensitive</code></li>
             <li><code>SortByField</code></li>
             <li><code>SortByFields</code></li>
           </ul>

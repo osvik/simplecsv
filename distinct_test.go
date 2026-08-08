@@ -261,3 +261,205 @@ func TestDistinctValueCountsDoNotMutateSource(t *testing.T) {
 		t.Errorf("mutating failed ValueCounts result changed source: %v", s)
 	}
 }
+
+func TestSimpleCsv_FacetCount(t *testing.T) {
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		field string
+		want  map[string]int
+		want1 bool
+	}{
+		{
+			name: "FacetCountIgnoresCaseByDefault",
+			s: SimpleCsv{
+				{"Country", "City"},
+				{"PT", "Lisbon"},
+				{"pt", "Porto"},
+				{"PT", "Braga"},
+				{"ES", "Madrid"},
+			},
+			field: "Country",
+			want:  map[string]int{"pt": 3, "es": 1},
+			want1: true,
+		},
+		{
+			name: "FacetCountGroupsOnlyCaseVariants",
+			s: SimpleCsv{
+				{"Code"},
+				{"Foo"},
+				{"foo"},
+				{"FOO"},
+			},
+			field: "Code",
+			want:  map[string]int{"foo": 3},
+			want1: true,
+		},
+		{
+			name: "FacetCountKeepsEmptyValues",
+			s: SimpleCsv{
+				{"Code"},
+				{""},
+				{"x"},
+				{""},
+			},
+			field: "Code",
+			want:  map[string]int{"": 2, "x": 1},
+			want1: true,
+		},
+		{
+			name: "FacetCountHeaderCellNotIncluded",
+			s: SimpleCsv{
+				{"Country"},
+				{"Country"},
+				{"PT"},
+				{"country"},
+			},
+			field: "Country",
+			want:  map[string]int{"country": 2, "pt": 1},
+			want1: true,
+		},
+		{
+			name: "FacetCountHeaderOnly",
+			want: map[string]int{},
+			s: SimpleCsv{
+				{"Country", "City"},
+			},
+			field: "Country",
+			want1: true,
+		},
+		{
+			name:  "FacetCountEmpty",
+			want:  map[string]int{},
+			s:     SimpleCsv{},
+			field: "Country",
+			want1: false,
+		},
+		{
+			name: "FacetCountMissingField",
+			want: map[string]int{},
+			s: SimpleCsv{
+				{"Country", "City"},
+				{"PT", "Lisbon"},
+			},
+			field: "Book",
+			want1: false,
+		},
+		{
+			name: "FacetCountEmptyFieldName",
+			want: map[string]int{},
+			s: SimpleCsv{
+				{"Country", "City"},
+				{"PT", "Lisbon"},
+			},
+			field: "",
+			want1: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.FacetCount(tt.field)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.FacetCount() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.FacetCount() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}
+
+func TestSimpleCsv_FacetCountCaseSensitive(t *testing.T) {
+	tests := []struct {
+		name  string
+		s     SimpleCsv
+		field string
+		want  map[string]int
+		want1 bool
+	}{
+		{
+			name: "FacetCountCaseSensitiveSeparatesCase",
+			s: SimpleCsv{
+				{"Country", "City"},
+				{"PT", "Lisbon"},
+				{"pt", "Porto"},
+				{"PT", "Braga"},
+				{"ES", "Madrid"},
+			},
+			field: "Country",
+			want:  map[string]int{"PT": 2, "pt": 1, "ES": 1},
+			want1: true,
+		},
+		{
+			name: "FacetCountCaseSensitiveKeepsEmptyValues",
+			s: SimpleCsv{
+				{"Code"},
+				{""},
+				{"x"},
+				{""},
+			},
+			field: "Code",
+			want:  map[string]int{"": 2, "x": 1},
+			want1: true,
+		},
+		{
+			name: "FacetCountCaseSensitiveHeaderCellNotIncluded",
+			s: SimpleCsv{
+				{"Country"},
+				{"Country"},
+				{"PT"},
+				{"country"},
+			},
+			field: "Country",
+			want:  map[string]int{"Country": 1, "PT": 1, "country": 1},
+			want1: true,
+		},
+		{
+			name: "FacetCountCaseSensitiveHeaderOnly",
+			want: map[string]int{},
+			s: SimpleCsv{
+				{"Country", "City"},
+			},
+			field: "Country",
+			want1: true,
+		},
+		{
+			name:  "FacetCountCaseSensitiveEmpty",
+			want:  map[string]int{},
+			s:     SimpleCsv{},
+			field: "Country",
+			want1: false,
+		},
+		{
+			name: "FacetCountCaseSensitiveMissingField",
+			want: map[string]int{},
+			s: SimpleCsv{
+				{"Country", "City"},
+				{"PT", "Lisbon"},
+			},
+			field: "Book",
+			want1: false,
+		},
+		{
+			name: "FacetCountCaseSensitiveEmptyFieldName",
+			want: map[string]int{},
+			s: SimpleCsv{
+				{"Country", "City"},
+				{"PT", "Lisbon"},
+			},
+			field: "",
+			want1: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, got1 := tt.s.FacetCountCaseSensitive(tt.field)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("SimpleCsv.FacetCountCaseSensitive() got = %v, want %v", got, tt.want)
+			}
+			if got1 != tt.want1 {
+				t.Errorf("SimpleCsv.FacetCountCaseSensitive() got1 = %v, want %v", got1, tt.want1)
+			}
+		})
+	}
+}

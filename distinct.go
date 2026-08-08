@@ -1,6 +1,9 @@
 package simplecsv
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // Distinct returns the distinct values of the data cells of the column
 // with the header name field, in order of first appearance. The header
@@ -54,4 +57,48 @@ func (s SimpleCsv) ValueCounts(field string) (SimpleCsv, bool) {
 		newCsv = append(newCsv, []string{value, strconv.FormatInt(int64(counts[value]), 10)})
 	}
 	return newCsv, true
+}
+
+// facetCount returns a map that counts how many times each string appears in
+// the data cells of the column with the header name field. If caseSensitive
+// is false, case does not matter: values that only differ in case are
+// counted together under their lower-case key. If it is true, they are
+// separate entries. The header cell in row 0 is never counted. It returns
+// an empty map and false if the csv is empty, the field name is empty, or
+// the field name does not exist. A csv with only the header row returns an
+// empty map and true.
+func (s SimpleCsv) facetCount(field string, caseSensitive bool) (map[string]int, bool) {
+	if field == "" {
+		return map[string]int{}, false
+	}
+	columnPosition := s.GetHeaderPosition(field)
+	if columnPosition == -1 {
+		return map[string]int{}, false
+	}
+	counts := make(map[string]int)
+	for i := 1; i < len(s); i++ {
+		value := s[i][columnPosition]
+		if !caseSensitive {
+			value = strings.ToLower(value)
+		}
+		counts[value]++
+	}
+	return counts, true
+}
+
+// FacetCount returns a map that counts how many times each string appears
+// in the data cells of the column with the header name field. The header
+// cell in row 0 is never counted. Case does not matter by default: Foo,
+// foo and FOO are counted together under the lower-case key "foo". If the
+// csv is empty, the field name is empty, or the field name does not exist,
+// it returns an empty map and false. A csv with only the header row
+// returns an empty map and true.
+func (s SimpleCsv) FacetCount(field string) (map[string]int, bool) {
+	return s.facetCount(field, false)
+}
+
+// FacetCountCaseSensitive is like FacetCount but case matters: Foo, foo
+// and FOO are counted as separate entries.
+func (s SimpleCsv) FacetCountCaseSensitive(field string) (map[string]int, bool) {
+	return s.facetCount(field, true)
 }

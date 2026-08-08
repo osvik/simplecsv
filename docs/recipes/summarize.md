@@ -120,6 +120,20 @@ if !ok {
 }
 {% endhighlight %}
 
+      <p>Use <code>FacetCount</code> when you need the counts as a map, e.g. for
+      facet navigation. It is case-insensitive by default; use
+      <code>FacetCountCaseSensitive</code> when case matters:</p>
+
+{% highlight go %}
+facet, ok := orders.FacetCount("status")
+if !ok {
+    log.Fatal("status field not found")
+}
+for status, n := range facet {
+    fmt.Println(status, n)
+}
+{% endhighlight %}
+
       <h2 id="stable-report-order">Control report order</h2>
       <p><code>SortByFields</code> is stable and accepts one direction per field. An empty direction slice means ascending for every field.</p>
 

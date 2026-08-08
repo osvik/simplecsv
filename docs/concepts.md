@@ -95,6 +95,7 @@ row 2: 102, Ben,  paused
           <ul>
             <li><code>Distinct</code></li>
             <li><code>ValueCounts</code></li>
+            <li><code>FacetCount</code></li>
             <li><code>GetColumnByField</code></li>
             <li><code>EachDataRow</code></li>
           </ul>
